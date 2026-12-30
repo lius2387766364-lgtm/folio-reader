@@ -1,0 +1,490 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root,
+[data-theme="paper"] {
+  --paper: #eef1f5;
+  --sheet: #ffffff;
+  --chrome: #f6f8fa;
+  --chrome-hover: #e6ebf1;
+  --border: #e1e6ed;
+  --border-strong: #c8d1dc;
+  --ink: #0f172a;
+  --ink-body: #1f2a3d;
+  --ink-muted: #4b5a70;
+  --ink-subtle: #6b7a90;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #edf4ff;
+  --accent-border: #bfd5fb;
+  --mark-bg: #fef08a;
+  --mark-border: #eab308;
+  --note-explain: #4f46e5;
+  --note-code: #2563eb;
+  --note-doc: #0891b2;
+  --note-translate: #d97706;
+  --note-summarize: #059669;
+  --note-custom: #e11d48;
+  --code-bg: #f3f6fa;
+  --code-header: #e8edf4;
+  --code-ink: #0f172a;
+  --shadow-sheet: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.055);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.05);
+  --shadow-menu: 0 14px 38px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --hljs-keyword: #1d4ed8;
+  --hljs-string: #15803d;
+  --hljs-comment: #64748b;
+  --hljs-number: #b45309;
+  --hljs-title: #6d28d9;
+  --hljs-attr: #0369a1;
+  --hljs-built-in: #be123c;
+}
+
+[data-theme="sepia"] {
+  --paper: #ebe4d5;
+  --sheet: #faf6ed;
+  --chrome: #f1ebde;
+  --chrome-hover: #e2d9c5;
+  --border: #dcd2bc;
+  --border-strong: #c4b79b;
+  --ink: #2c2419;
+  --ink-body: #3a3022;
+  --ink-muted: #655742;
+  --ink-subtle: #7e6e56;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #e8ecf5;
+  --accent-border: #b6c5e8;
+  --mark-bg: #f5df94;
+  --mark-border: #c9971c;
+  --note-explain: #4338ca;
+  --note-code: #1d4ed8;
+  --note-doc: #0e7490;
+  --note-translate: #b45309;
+  --note-summarize: #047857;
+  --note-custom: #be123c;
+  --code-bg: #efe7d7;
+  --code-header: #e3d9c6;
+  --code-ink: #2c2419;
+  --shadow-sheet: 0 1px 3px rgba(44, 36, 25, 0.06), 0 10px 28px rgba(44, 36, 25, 0.06);
+  --shadow-card: 0 1px 2px rgba(44, 36, 25, 0.05), 0 4px 12px rgba(44, 36, 25, 0.05);
+  --shadow-menu: 0 14px 36px rgba(44, 36, 25, 0.18), 0 2px 10px rgba(44, 36, 25, 0.1);
+  --hljs-keyword: #1e40af;
+  --hljs-string: #2b6e3f;
+  --hljs-comment: #7c6f59;
+  --hljs-number: #9c4a12;
+  --hljs-title: #6b3fa0;
+  --hljs-attr: #1e6073;
+  --hljs-built-in: #9f1239;
+}
+
+[data-theme="night"] {
+  --paper: #0c1220;
+  --sheet: #151f31;
+  --chrome: #101829;
+  --chrome-hover: #1e293b;
+  --border: #233148;
+  --border-strong: #33435c;
+  --ink: #f1f5f9;
+  --ink-body: #dce4f0;
+  --ink-muted: #94a3b8;
+  --ink-subtle: #64748b;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-border: rgba(96, 165, 250, 0.35);
+  --mark-bg: rgba(250, 204, 21, 0.24);
+  --mark-border: #eab308;
+  --note-explain: #818cf8;
+  --note-code: #60a5fa;
+  --note-doc: #22d3ee;
+  --note-translate: #fbbf24;
+  --note-summarize: #34d399;
+  --note-custom: #fb7185;
+  --code-bg: #0c1424;
+  --code-header: #19253b;
+  --code-ink: #e2e8f0;
+  --shadow-sheet: 0 1px 4px rgba(0, 0, 0, 0.38), 0 12px 32px rgba(0, 0, 0, 0.34);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.32), 0 4px 12px rgba(0, 0, 0, 0.26);
+  --shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.38);
+  --hljs-keyword: #93c5fd;
+  --hljs-string: #86efac;
+  --hljs-comment: #64748b;
+  --hljs-number: #fdba74;
+  --hljs-title: #c4b5fd;
+  --hljs-attr: #67e8f9;
+  --hljs-built-in: #fda4af;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: "Inter", "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbars */
+.overflow-y-auto,
+.overflow-auto {
+  scrollbar-gutter: stable;
+}
+
+/* MarginNote-style architectural dot-grid desk */
+.folio-desk-dots {
+  background-color: var(--paper);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.folio-floating-panel {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.48);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.22);
+}
+
+/* Typography fonts */
+.font-prose-serif {
+  font-family: "Newsreader", "Georgia", "Source Han Serif SC", "Noto Serif SC", "STSong", "SimSun", serif;
+}
+.font-prose-sans {
+  font-family: "Inter", "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+}
+.font-mono-code {
+  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", monospace;
+}
+
+/* Prose styling for Markdown / DOCX / HTML / AI responses */
+.folio-prose {
+  color: var(--ink-body);
+  line-height: 1.8;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.folio-prose h1,
+.folio-prose h2,
+.folio-prose h3,
+.folio-prose h4,
+.folio-prose h5 {
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.35;
+  scroll-margin-top: 24px;
+  font-family: "Inter", "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+}
+.folio-prose h1 {
+  font-size: 1.9em;
+  letter-spacing: -0.02em;
+  margin: 0.4em 0 0.7em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border);
+}
+.folio-prose h2 {
+  font-size: 1.42em;
+  letter-spacing: -0.015em;
+  margin: 1.5em 0 0.6em;
+  padding-bottom: 0.22em;
+  border-bottom: 1px solid var(--border);
+}
+.folio-prose h3 {
+  font-size: 1.18em;
+  margin: 1.3em 0 0.45em;
+}
+.folio-prose h4 {
+  font-size: 1.02em;
+  margin: 1.1em 0 0.4em;
+}
+.folio-prose p {
+  margin: 0.75em 0;
+}
+.folio-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--accent-border);
+}
+.folio-prose a:hover {
+  text-decoration-color: var(--accent);
+}
+.folio-prose ul,
+.folio-prose ol {
+  margin: 0.65em 0;
+  padding-left: 1.65em;
+}
+.folio-prose ul {
+  list-style-type: disc;
+}
+.folio-prose ol {
+  list-style-type: decimal;
+}
+.folio-prose li {
+  margin: 0.3em 0;
+}
+.folio-prose li > input[type="checkbox"] {
+  margin-right: 0.5em;
+  accent-color: var(--accent);
+}
+.folio-prose blockquote {
+  margin: 1em 0;
+  padding: 0.65em 1.1em;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  color: var(--ink-muted);
+}
+.folio-prose blockquote > p {
+  margin: 0.25em 0;
+}
+.folio-prose details {
+  margin: 0.9em 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--chrome);
+  padding: 0.55em 0.95em;
+}
+.folio-prose summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92em;
+  color: var(--accent);
+  user-select: none;
+  list-style-position: inside;
+}
+.folio-prose details[open] > summary {
+  margin-bottom: 0.55em;
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid var(--border);
+}
+.folio-prose hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.8em 0;
+}
+.folio-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin: 1em 0;
+}
+.folio-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1em 0;
+  font-size: 0.92em;
+  font-family: "Inter", "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+}
+.folio-prose th,
+.folio-prose td {
+  border: 1px solid var(--border);
+  padding: 0.55em 0.8em;
+  text-align: left;
+  vertical-align: top;
+}
+.folio-prose th {
+  background: var(--chrome);
+  color: var(--ink);
+  font-weight: 600;
+}
+.folio-prose tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--chrome) 38%, transparent);
+}
+.folio-prose :not(pre) > code {
+  font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.86em;
+  padding: 0.16em 0.42em;
+  border-radius: 5px;
+  background: var(--code-bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+.folio-prose pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", monospace;
+  font-size: 0.85em;
+  line-height: 1.6;
+}
+.folio-prose pre code {
+  background: transparent;
+  padding: 0;
+  border: none;
+  font-size: inherit;
+}
+
+/* Highlight.js adaptive tokens */
+.hljs {
+  background: transparent !important;
+  color: var(--code-ink);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-link {
+  color: var(--hljs-keyword);
+  font-weight: 500;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-meta .hljs-string {
+  color: var(--hljs-string);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--hljs-comment);
+  font-style: italic;
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--hljs-number);
+}
+.hljs-title,
+.hljs-title\.function_,
+.hljs-title\.class_,
+.hljs-type,
+.hljs-class .hljs-title {
+  color: var(--hljs-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-name {
+  color: var(--hljs-attr);
+}
+.hljs-built_in,
+.hljs-deletion {
+  color: var(--hljs-built-in);
+}
+
+/* Compact prose for AI drawer */
+.folio-prose-compact {
+  font-size: 13.5px;
+  line-height: 1.68;
+}
+.folio-prose-compact h1 {
+  font-size: 1.2em;
+  border-bottom: none;
+  margin: 0.6em 0 0.35em;
+}
+.folio-prose-compact h2 {
+  font-size: 1.08em;
+  border-bottom: none;
+  margin: 0.8em 0 0.3em;
+}
+.folio-prose-compact h3 {
+  font-size: 1em;
+  margin: 0.65em 0 0.25em;
+}
+.folio-prose-compact p {
+  margin: 0.45em 0;
+}
+.folio-prose-compact pre {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+/* PDF.js selectable textLayer (must precisely align with canvas) */
+.pdf-page-wrapper {
+  position: relative;
+  margin: 0 auto 20px;
+  background: #ffffff;
+  box-shadow: var(--shadow-sheet);
+  border-radius: 4px;
+  overflow: hidden;
+  user-select: text;
+}
+.pdf-page-wrapper canvas {
+  display: block;
+}
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.28;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  pointer-events: auto;
+  user-select: text;
+}
+.pdf-text-layer span,
+.pdf-text-layer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.pdf-text-layer ::selection {
+  background: rgba(37, 99, 235, 0.45);
+  color: transparent;
+}
+.pdf-search-hit {
+  background: rgba(250, 204, 21, 0.65) !important;
+  border-radius: 2px;
+}
+
+@keyframes folioFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-folio-in {
+  animation: folioFadeIn 130ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes folioPulseDot {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.animate-cursor-pulse {
+  animation: folioPulseDot 1.1s ease-in-out infinite;
+}
