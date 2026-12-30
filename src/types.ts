@@ -1,6 +1,6 @@
 export type ReadingTheme = 'paper' | 'sepia' | 'night';
 export type FontFamily = 'serif' | 'sans';
-export type AiProvider = 'agy' | 'gemini-api';
+export type AiProvider = 'agy' | 'gemini-api' | 'deepseek-api';
 
 export type AiActionType =
   | 'explain'
@@ -45,6 +45,8 @@ export interface AppSettings {
   agyModel: string;
   geminiApiKey: string;
   geminiModel: string;
+  deepseekApiKey?: string;
+  deepseekModel?: string;
   targetLang: string;
 }
 
@@ -126,6 +128,7 @@ export interface AiStatus {
   agyPath: string;
   agyModels: AiModelOption[];
   geminiApiModels: AiModelOption[];
+  deepseekApiModels?: AiModelOption[];
 }
 
 export interface ContextMenuState {

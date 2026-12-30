@@ -37,6 +37,11 @@ import { SettingsModal } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
 import { StudioRail, type StudioMode } from './components/StudioRail';
 import { StudyBoardView } from './components/StudyBoardView';
+import { ShapeGrid } from './components/ShapeGrid';
+import { GlassIcons } from './components/GlassIcons';
+import { GlassSurface } from './components/GlassSurface';
+import { TextCursor } from './components/TextCursor';
+import { Galaxy } from './components/Galaxy';
 import {
   countTextStats,
   extractMarkdownToc,
@@ -71,6 +76,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   agyModel: 'gemini-4-hydrogen-low',
   geminiApiKey: '',
   geminiModel: 'gemini-2.5-flash',
+  deepseekApiKey: '',
+  deepseekModel: 'deepseek-flash',
   targetLang: 'zh-CN',
 };
 
@@ -82,6 +89,16 @@ const EMPTY_STORE: FolioStore = {
   settings: DEFAULT_SETTINGS,
 };
 
+const WELCOME_DISMISSED_KEY = 'folio:welcome-dismissed';
+
+function isWelcomeDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(WELCOME_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function makeId(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -91,12 +108,16 @@ export default function App() {
   const [storeLoaded, setStoreLoaded] = useState(false);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
 
-  const [tabs, setTabs] = useState<LoadedDocument[]>(() => [createWelcomeDocument()]);
-  const [activePath, setActivePath] = useState<string | null>(WELCOME_DOC_PATH);
+  const [tabs, setTabs] = useState<LoadedDocument[]>(() =>
+    isWelcomeDismissed() ? [] : [createWelcomeDocument()]
+  );
+  const [activePath, setActivePath] = useState<string | null>(() =>
+    isWelcomeDismissed() ? null : WELCOME_DOC_PATH
+  );
   const [appMode, setAppMode] = useState<StudioMode>('reader');
   const [wikiReturnLabel, setWikiReturnLabel] = useState<string | null>(null);
-  const [navHistory, setNavHistory] = useState<Array<{ mode: StudioMode; path: string | null }>>([
-    { mode: 'reader', path: WELCOME_DOC_PATH },
+  const [navHistory, setNavHistory] = useState<Array<{ mode: StudioMode; path: string | null }>>(() => [
+    { mode: 'reader', path: isWelcomeDismissed() ? null : WELCOME_DOC_PATH },
   ]);
   const [navIndex, setNavIndex] = useState(0);
   const navSuppressRef = useRef(false);
@@ -356,6 +377,11 @@ export default function App() {
 
   const handleCloseTab = (pathToClose: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (pathToClose === WELCOME_DOC_PATH) {
+      try {
+        window.localStorage.setItem(WELCOME_DISMISSED_KEY, '1');
+      } catch {}
+    }
     const idx = tabs.findIndex((t) => t.path === pathToClose);
     const next = tabs.filter((t) => t.path !== pathToClose);
     setTabs(next);
@@ -429,13 +455,22 @@ export default function App() {
     setAiError(null);
     setIsStreaming(true);
 
-    const model = settings.aiProvider === 'agy' ? settings.agyModel : settings.geminiModel;
+    const model =
+      settings.aiProvider === 'agy'
+        ? settings.agyModel
+        : settings.aiProvider === 'deepseek-api'
+          ? settings.deepseekModel || 'deepseek-flash'
+          : settings.geminiModel;
+    const apiKey =
+      settings.aiProvider === 'deepseek-api'
+        ? settings.deepseekApiKey
+        : settings.geminiApiKey;
     await window.folio.aiStream({
       requestId,
       provider: settings.aiProvider,
       model,
       prompt,
-      apiKey: settings.geminiApiKey,
+      apiKey,
     });
   }, [settings]);
 
@@ -869,7 +904,15 @@ export default function App() {
   const providerLabel =
     settings.aiProvider === 'agy'
       ? `Antigravity · ${settings.agyModel.replace('gemini-', '').replace('-medium', '')}`
-      : `Gemini API · ${settings.geminiModel}`;
+      : settings.aiProvider === 'deepseek-api'
+        ? `DeepSeek · ${
+            !settings.deepseekModel || settings.deepseekModel === 'deepseek-chat'
+              ? 'deepseek-flash'
+              : settings.deepseekModel === 'deepseek-reasoner'
+                ? 'deepseek-v4-pro'
+                : settings.deepseekModel
+          }`
+        : `Gemini API · ${settings.geminiModel}`;
 
   const totalNoteCount = useMemo(
     () => Object.values(store.notes || {}).reduce((acc, list) => acc + (list?.length || 0), 0),
@@ -891,8 +934,8 @@ export default function App() {
 
   return (
     <div
-      className="h-screen w-screen flex p-2 gap-2 overflow-hidden relative folio-desk-dots"
-      style={{ color: 'var(--ink)' }}
+      className="h-screen w-screen flex p-2 gap-2 overflow-hidden relative"
+      style={{ color: 'var(--ink)', backgroundColor: settings.theme === 'night' ? '#070b14' : 'var(--paper)' }}
       onDragEnter={(e) => {
         e.preventDefault();
         dragDepthRef.current += 1;
@@ -911,7 +954,32 @@ export default function App() {
         handleDrop(e);
       }}
     >
+      {/* Full-window Galaxy starfield base layer */}
+      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <Galaxy
+          density={settings.theme === 'night' ? 0.9 : 0.7}
+          layers={3}
+          dpr={1}
+          glowIntensity={settings.theme === 'night' ? 0.34 : 0.22}
+          flareIntensity={settings.theme === 'night' ? 0.9 : 0.5}
+          starSpeed={0.4}
+          speed={0.8}
+          rotationSpeed={0.04}
+          hueShift={215}
+          saturation={settings.theme === 'night' ? 0.25 : 0.15}
+          twinkleIntensity={0.35}
+          opacity={settings.theme === 'night' ? 0.95 : 0.4}
+          lightMode={settings.theme !== 'night'}
+          transparent
+          mouseInteraction
+          mouseRepulsion
+          clickWarp
+          intro
+        />
+      </div>
+
       {/* MarginNote-style Left Vertical Studio Rail */}
+      <div className="relative z-10 h-full shrink-0">
       <StudioRail
         mode={appMode}
         onChangeMode={handleChangeStudioMode}
@@ -922,13 +990,21 @@ export default function App() {
         onOpenFolder={handleOpenFolderDialog}
         onOpenSettings={() => setSettingsOpen(true)}
       />
+      </div>
 
       {/* Right Floating Workspace Column */}
-      <div className="flex-1 min-w-0 h-full flex flex-col gap-2 overflow-hidden">
+      <div className="relative z-10 flex-1 min-w-0 h-full flex flex-col gap-2 overflow-hidden">
       {/* Compact Floating Tab Bar */}
+      <GlassSurface
+        width="100%"
+        height={44}
+        borderRadius={14}
+        refraction={false}
+        backgroundOpacity={0.2}
+        className="shrink-0 glass-surface--bar"
+      >
       <header
-        className="shrink-0 h-11 px-2.5 folio-floating-panel flex items-center gap-2 select-none relative"
-        style={{ backgroundColor: 'var(--sheet)' }}
+        className="w-full h-full px-2.5 flex items-center gap-2 select-none relative"
       >
         {/* Subtle reading progress hairline */}
         {appMode === 'reader' && activeDoc && (
@@ -1130,6 +1206,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      </GlassSurface>
 
       {/* Floating Main 3-Pane Workspace */}
       <div className="flex-1 flex gap-2 min-h-0 overflow-hidden relative">
@@ -1161,7 +1238,11 @@ export default function App() {
         {/* Floating Center Reading / Wiki / Study Board Canvas */}
         <main
           className="flex-1 min-w-0 h-full folio-floating-panel flex flex-col relative"
-          style={{ backgroundColor: 'var(--sheet)' }}
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--sheet) 42%, transparent)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
+          }}
         >
           {/* Contextual Return Banner when jumped from DeepWiki to a source file */}
           {appMode === 'reader' && wikiReturnLabel && activeDoc && (
@@ -1278,6 +1359,7 @@ export default function App() {
                 activeDocPath={activePath}
                 activeDocName={activeDoc?.name}
                 onJumpToSource={(filePath, page) => {
+                  if (filePath === WELCOME_DOC_PATH) return;
                   if (filePath.startsWith('folio://')) {
                     setAppMode(filePath.startsWith('folio://study/') ? 'wiki' : 'reader');
                     if (tabs.some((t) => t.path === filePath)) setActivePath(filePath);
@@ -1299,60 +1381,108 @@ export default function App() {
               />
             )}
             {appMode === 'reader' && (!activeDoc ? (
-              /* Calm Empty Desk */
-              <div className="h-full flex flex-col items-center justify-center p-8 text-center">
-                <div
-                  className="w-16 h-16 rounded-2xl border flex items-center justify-center mb-5"
-                  style={{
-                    backgroundColor: 'var(--sheet)',
-                    borderColor: 'var(--border)',
-                    boxShadow: 'var(--shadow-sheet)',
-                    color: 'var(--accent)',
-                  }}
-                >
-                  <BookOpen className="w-8 h-8" />
+              /* Interactive ShapeGrid Empty Desk */
+              <div className="h-full flex flex-col items-center justify-center p-8 text-center relative overflow-hidden isolate" style={{ backgroundColor: 'var(--sheet)' }}>
+                <div className="absolute inset-0 pointer-events-none z-0" aria-hidden="true">
+                  <ShapeGrid
+                    shape="square"
+                    direction="diagonal"
+                    lineColor={
+                      settings.theme === 'night'
+                        ? 'rgba(148, 163, 184, 0.14)'
+                        : settings.theme === 'sepia'
+                          ? 'rgba(44, 36, 25, 0.09)'
+                          : 'rgba(15, 23, 42, 0.08)'
+                    }
+                    hoverColor={settings.theme === 'night' ? '#60a5fa' : '#2563eb'}
+                    hoverFillColor={settings.theme === 'night' ? '#3b82f6' : '#3b82f6'}
+                    fillOpacity={settings.theme === 'night' ? 0.18 : 0.12}
+                    cellSize={40}
+                    speed={0.45}
+                    tiltX={0}
+                    tiltY={0}
+                    rainbow={false}
+                    twinkle={0.25}
+                    glow={settings.theme === 'night' ? 0.4 : 0.25}
+                    fade={1}
+                    clickCascade
+                    intro
+                  />
                 </div>
-                <h1 className="text-xl font-bold tracking-tight mb-2" style={{ color: 'var(--ink)' }}>
-                  Folio 墨阅
-                </h1>
-                <p className="text-sm max-w-md mb-6 leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                  把任意 <strong>Markdown、PDF、DOCX、Notebook、CSV 或代码文件</strong> 拖入窗口，或点击下方打开。选中任意文字并右键即可调用 Gemini 解读。
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleOpenFilesDialog}
-                    className="px-4 py-2 rounded-xl text-sm font-medium text-white cursor-pointer hover:opacity-90 flex items-center gap-2"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <FilePlus2 className="w-4 h-4" />
-                    打开本地文件
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenFolderDialog}
-                    className="px-4 py-2 rounded-xl text-sm font-medium border cursor-pointer hover:bg-black/5 flex items-center gap-2"
-                    style={{
-                      backgroundColor: 'var(--sheet)',
-                      borderColor: 'var(--border-strong)',
-                      color: 'var(--ink)',
-                    }}
-                  >
-                    <FolderSearch className="w-4 h-4" />
-                    打开文档文件夹
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenWelcome}
-                    className="px-4 py-2 rounded-xl text-sm font-medium border cursor-pointer hover:bg-black/5"
-                    style={{
-                      backgroundColor: 'var(--chrome)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--ink-muted)',
-                    }}
-                  >
-                    体验示例文档
-                  </button>
+
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="mb-6">
+                    <GlassIcons
+                      items={[
+                        {
+                          id: 'hero-book',
+                          icon: <BookOpen />,
+                          color: 'blue',
+                          label: 'Folio 墨阅',
+                          onClick: handleOpenWelcome,
+                        },
+                      ]}
+                      size={74}
+                      gap={0}
+                      columns={1}
+                      roundness={0.6}
+                      refraction={0.85}
+                      bevel={0.65}
+                      frost={0.2}
+                      shine={0.9}
+                      plate="tilt"
+                      tilt={26}
+                      hover="press"
+                      labels="none"
+                      intro
+                      theme={settings.theme === 'night' ? 'dark' : 'light'}
+                    />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-tight mb-2" style={{ color: 'var(--ink)' }}>
+                    Folio 墨阅
+                  </h1>
+                  <p className="text-sm max-w-md mb-8 leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                    把任意 <strong>Markdown、PDF、DOCX、Notebook、CSV 或代码文件</strong> 拖入窗口，或点击下方打开。选中任意文字并右键即可调用 Gemini 解读。
+                  </p>
+                  <GlassIcons
+                    items={[
+                      {
+                        id: 'open-local',
+                        icon: <FilePlus2 />,
+                        color: 'blue',
+                        label: '打开本地文件',
+                        onClick: handleOpenFilesDialog,
+                      },
+                      {
+                        id: 'open-dir',
+                        icon: <FolderSearch />,
+                        color: 'purple',
+                        label: '打开文档文件夹',
+                        onClick: handleOpenFolderDialog,
+                      },
+                      {
+                        id: 'open-demo',
+                        icon: <BookOpen />,
+                        color: 'teal',
+                        label: '体验示例文档',
+                        onClick: handleOpenWelcome,
+                      },
+                    ]}
+                    size={64}
+                    gap={56}
+                    columns={3}
+                    roundness={0.6}
+                    refraction={0.8}
+                    bevel={0.6}
+                    frost={0.2}
+                    shine={0.85}
+                    plate="tilt"
+                    tilt={28}
+                    hover="press"
+                    labels="always"
+                    intro
+                    theme={settings.theme === 'night' ? 'dark' : 'light'}
+                  />
                 </div>
               </div>
             ) : activeKind === 'pdf' && activeDoc.data ? (
@@ -1370,7 +1500,7 @@ export default function App() {
               <div
                 ref={readerScrollRef}
                 onScroll={handleReaderScroll}
-                className="h-full overflow-y-auto px-6 py-8 folio-desk-dots"
+                className="h-full overflow-y-auto px-6 py-8"
               >
                 <article
                   className={`mx-auto rounded-2xl border px-8 sm:px-12 py-10 transition-colors ${
@@ -1382,8 +1512,8 @@ export default function App() {
                         ? Math.max(settings.lineWidth, 980)
                         : settings.lineWidth,
                     fontSize: `${settings.fontSize}px`,
-                    backgroundColor: 'var(--sheet)',
-                    borderColor: 'var(--border)',
+                    backgroundColor: 'color-mix(in srgb, var(--sheet) 88%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--border) 80%, transparent)',
                     boxShadow: 'var(--shadow-sheet)',
                   }}
                 >
@@ -1455,14 +1585,17 @@ export default function App() {
       </div>
 
       {/* Bottom Floating Status Pill Rail */}
+      <GlassSurface
+        width="100%"
+        height={30}
+        borderRadius={12}
+        refraction={false}
+        backgroundOpacity={0.2}
+        className="shrink-0 glass-surface--bar"
+      >
       <footer
-        className="shrink-0 h-7 px-3.5 rounded-xl border flex items-center justify-between text-[11px] font-mono-code select-none"
-        style={{
-          backgroundColor: 'var(--sheet)',
-          borderColor: 'var(--border)',
-          color: 'var(--ink-subtle)',
-          boxShadow: 'var(--shadow-card)',
-        }}
+        className="w-full h-full px-3.5 flex items-center justify-between text-[11px] font-mono-code select-none"
+        style={{ color: 'var(--ink-subtle)' }}
       >
         <div className="flex items-center gap-3 min-w-0 truncate">
           {activeDoc ? (
@@ -1498,14 +1631,19 @@ export default function App() {
                   ? aiStatus?.agyAvailable
                     ? '#16a34a'
                     : '#d97706'
-                  : settings.geminiApiKey
-                    ? '#16a34a'
-                    : '#d97706',
+                  : settings.aiProvider === 'deepseek-api'
+                    ? settings.deepseekApiKey
+                      ? '#16a34a'
+                      : '#d97706'
+                    : settings.geminiApiKey
+                      ? '#16a34a'
+                      : '#d97706',
             }}
           />
           <span>{providerLabel}</span>
         </button>
       </footer>
+      </GlassSurface>
       </div>
 
       {/* Floating Selection Pill */}
@@ -1601,6 +1739,28 @@ export default function App() {
           {toast}
         </div>
       )}
+
+      {/* Global sparkle TextCursor overlay */}
+      <div className="fixed inset-0 z-[60] pointer-events-none" aria-hidden="true">
+        <TextCursor
+          text="✨"
+          mode="stamp"
+          fontSize={26}
+          spacing={46}
+          maxPoints={10}
+          shrink={0.6}
+          fade={0.5}
+          smoothing={0.3}
+          exitDuration={0.5}
+          removalInterval={30}
+          followMouseDirection
+          keepUpright
+          randomFloat
+          popIn
+          global
+          color={settings.theme === 'night' ? '#ffffff' : '#2563eb'}
+        />
+      </div>
     </div>
   );
 }

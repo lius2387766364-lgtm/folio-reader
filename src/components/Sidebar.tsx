@@ -12,6 +12,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { formatBytes, getFormatBadge } from '../utils/formats';
+import { GlassSurface } from './GlassSurface';
 import type { FileEntry, FolderSearchHit, RecentFile, TocItem } from '../types';
 
 interface SidebarProps {
@@ -145,9 +146,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const folderName = folderPath ? folderPath.split(/[\\/]/).filter(Boolean).pop() : '';
 
   return (
+    <GlassSurface
+      width={256}
+      height="100%"
+      borderRadius={16}
+      refraction={false}
+      backgroundOpacity={0.22}
+      className="shrink-0 glass-surface--panel"
+    >
     <aside
-      className="w-64 shrink-0 h-full folio-floating-panel flex flex-col select-none"
-      style={{ backgroundColor: 'var(--sheet)' }}
+      className="w-full h-full flex flex-col select-none"
     >
       {/* Tabs */}
       <div
@@ -398,5 +406,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
     </aside>
+    </GlassSurface>
   );
 };

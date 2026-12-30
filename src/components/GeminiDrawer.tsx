@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { MarkdownViewer } from './MarkdownViewer';
 import { NotesMindMap } from './NotesMindMap';
+import { GlassSurface } from './GlassSurface';
 import { AI_ACTIONS } from '../utils/prompts';
 import type {
   AiActionType,
@@ -56,7 +57,7 @@ interface GeminiDrawerProps {
   isStreaming: boolean;
   error: string | null;
   providerLabel: string;
-  aiProvider: 'agy' | 'gemini-api';
+  aiProvider: 'agy' | 'gemini-api' | 'deepseek-api';
   agyModel: string;
   onChangeAgyModel: (model: string) => void;
   docNotes: NoteItem[];
@@ -175,14 +176,21 @@ export const GeminiDrawer: React.FC<GeminiDrawerProps> = ({
   };
 
   return (
+    <GlassSurface
+      width="380px"
+      height="100%"
+      borderRadius={16}
+      refraction={false}
+      backgroundOpacity={0.22}
+      className="shrink-0 xl:w-[420px] glass-surface--panel"
+    >
     <aside
-      className="w-[380px] xl:w-[420px] shrink-0 h-full folio-floating-panel flex flex-col"
-      style={{ backgroundColor: 'var(--chrome)' }}
+      className="w-full h-full flex flex-col"
     >
       {/* Header segmented tabs */}
       <div
         className="shrink-0 h-11 px-3 border-b flex items-center justify-between select-none"
-        style={{ backgroundColor: 'var(--chrome)', borderColor: 'var(--border)' }}
+        style={{ backgroundColor: 'transparent', borderColor: 'var(--border)' }}
       >
         <div
           className="flex items-center gap-0.5 p-0.5 rounded-lg border"
@@ -769,5 +777,6 @@ export const GeminiDrawer: React.FC<GeminiDrawerProps> = ({
         </div>
       )}
     </aside>
+    </GlassSurface>
   );
 };

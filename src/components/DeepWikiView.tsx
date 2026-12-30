@@ -23,6 +23,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { MarkdownViewer, type SourcePeekResult } from './MarkdownViewer';
+import { GlassSurface } from './GlassSurface';
 import {
   buildWikiPagePrompt,
   buildWikiQaPrompt,
@@ -170,14 +171,23 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
           reject(new Error(data.error));
         });
 
-        const model = settings.aiProvider === 'agy' ? settings.agyModel : settings.geminiModel;
+        const model =
+          settings.aiProvider === 'agy'
+            ? settings.agyModel
+            : settings.aiProvider === 'deepseek-api'
+              ? settings.deepseekModel || 'deepseek-flash'
+              : settings.geminiModel;
+        const apiKey =
+          settings.aiProvider === 'deepseek-api'
+            ? settings.deepseekApiKey
+            : settings.geminiApiKey;
         window.folio
           .aiStream({
             requestId,
             provider: settings.aiProvider,
             model,
             prompt,
-            apiKey: settings.geminiApiKey,
+            apiKey,
           })
           .catch((err) => {
             cleanup();
@@ -891,14 +901,15 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
 
           {/* Creator cards */}
           <div className="grid md:grid-cols-2 gap-4">
-            <div
-              className="rounded-2xl border p-5 flex flex-col justify-between gap-4"
-              style={{
-                backgroundColor: 'var(--sheet)',
-                borderColor: 'var(--border)',
-                boxShadow: 'var(--shadow-sheet)',
-              }}
+            <GlassSurface
+              width="100%"
+              height="100%"
+              borderRadius={16}
+              refraction={false}
+              backgroundOpacity={0.2}
+              className="glass-surface--panel"
             >
+            <div className="w-full h-full p-5 flex flex-col justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
                   <FolderOpen className="w-5 h-5" />
@@ -921,18 +932,22 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                 <span>选择本地项目文件夹</span>
               </button>
             </div>
+            </GlassSurface>
 
+            <GlassSurface
+              width="100%"
+              height="100%"
+              borderRadius={16}
+              refraction={false}
+              backgroundOpacity={0.2}
+              className="glass-surface--panel"
+            >
             <form
               onSubmit={handleCloneAndCreate}
-              className="rounded-2xl border p-5 flex flex-col justify-between gap-4"
-              style={{
-                backgroundColor: 'var(--sheet)',
-                borderColor: 'var(--border)',
-                boxShadow: 'var(--shadow-sheet)',
-              }}
+              className="w-full h-full p-5 flex flex-col justify-between gap-4"
             >
               <div className="space-y-1.5">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style={{ backgroundColor: 'var(--chrome)', color: 'var(--ink)' }}>
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style={{ backgroundColor: 'color-mix(in srgb, var(--chrome) 65%, transparent)', color: 'var(--ink)' }}>
                   <GitBranch className="w-5 h-5" />
                 </div>
                 <div className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
@@ -949,8 +964,8 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                   disabled={isBusy}
                   className="mt-2 w-full px-3 py-2 rounded-lg border text-xs font-mono-code outline-none"
                   style={{
-                    backgroundColor: 'var(--paper)',
-                    borderColor: 'var(--border)',
+                    backgroundColor: 'color-mix(in srgb, var(--paper) 55%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--border) 80%, transparent)',
                     color: 'var(--ink)',
                   }}
                 />
@@ -958,10 +973,10 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
               <button
                 type="submit"
                 disabled={isBusy || !githubInput.trim()}
-                className="w-full py-2.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 hover:bg-black/5 flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 hover:bg-white/10 flex items-center justify-center gap-2"
                 style={{
-                  backgroundColor: 'var(--chrome)',
-                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'color-mix(in srgb, var(--chrome) 55%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--border-strong) 75%, transparent)',
                   color: 'var(--ink)',
                 }}
               >
@@ -969,6 +984,7 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                 <span>克隆并生成 Wiki</span>
               </button>
             </form>
+            </GlassSurface>
           </div>
 
           {busyStatus && (
@@ -1015,11 +1031,18 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
             ) : (
               <div className="grid sm:grid-cols-2 gap-3">
                 {wikiList.map((w) => (
-                  <div
+                  <GlassSurface
                     key={w.id}
+                    width="100%"
+                    height="auto"
+                    borderRadius={14}
+                    refraction={false}
+                    backgroundOpacity={0.18}
+                    className="glass-surface--panel transition-transform hover:scale-[1.01]"
+                  >
+                  <div
                     onClick={() => handleOpenWiki(w.id)}
-                    className="group rounded-xl border p-4 cursor-pointer transition-colors hover:border-blue-400"
-                    style={{ backgroundColor: 'var(--sheet)', borderColor: 'var(--border)' }}
+                    className="group w-full h-full p-4 cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -1033,20 +1056,21 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                       <button
                         type="button"
                         onClick={(e) => handleDeleteWiki(w.id, e)}
-                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 hover:text-red-500 cursor-pointer shrink-0"
+                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/15 hover:text-red-500 cursor-pointer shrink-0"
                         style={{ color: 'var(--ink-subtle)' }}
                         title="删除缓存"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="mt-3 pt-2.5 border-t flex items-center justify-between text-[10.5px] font-mono-code" style={{ borderColor: 'var(--border)', color: 'var(--ink-subtle)' }}>
+                    <div className="mt-3 pt-2.5 border-t flex items-center justify-between text-[10.5px] font-mono-code" style={{ borderColor: 'color-mix(in srgb, var(--border) 75%, transparent)', color: 'var(--ink-subtle)' }}>
                       <span>已生成 {w.generatedCount} / {w.pageCount} 页</span>
                       <span className="truncate max-w-[180px]" title={w.repoPath}>
                         {new Date(w.updatedAt).toLocaleDateString('zh-CN')}
                       </span>
                     </div>
                   </div>
+                  </GlassSurface>
                 ))}
               </div>
             )}
@@ -1058,12 +1082,19 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
 
   /* ---------------- Active Wiki Workspace ---------------- */
   return (
-    <div className="h-full w-full flex overflow-hidden">
+    <div className="h-full w-full flex gap-2 p-2 overflow-hidden">
       {/* Left Wiki Chapters Sidebar */}
       {leftOpen && (
+      <GlassSurface
+        width={256}
+        height="100%"
+        borderRadius={16}
+        refraction={false}
+        backgroundOpacity={0.22}
+        className="shrink-0 glass-surface--panel"
+      >
       <aside
-        className="w-64 shrink-0 h-full border-r flex flex-col overflow-hidden select-none"
-        style={{ backgroundColor: 'var(--chrome)', borderColor: 'var(--border)' }}
+        className="w-full h-full flex flex-col overflow-hidden select-none"
       >
         <div className="p-3 border-b space-y-2" style={{ borderColor: 'var(--border)' }}>
           <div className="flex items-center justify-between gap-2">
@@ -1332,23 +1363,29 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
           </div>
         </div>
       </aside>
+      </GlassSurface>
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 h-full overflow-hidden flex flex-col" style={{ backgroundColor: 'var(--paper)' }}>
+      <div className="flex-1 min-w-0 h-full overflow-hidden flex flex-col" style={{ backgroundColor: 'transparent' }}>
         {mode === 'wiki' ? (
           activePage ? (
-            <div ref={wikiScrollRef} className="flex-1 overflow-y-auto px-6 py-8">
+            <div ref={wikiScrollRef} className="flex-1 overflow-y-auto px-4 py-6">
+              <div className="mx-auto" style={{ maxWidth: Math.max(settings.lineWidth, 860) }}>
+              <GlassSurface
+                width="100%"
+                height="auto"
+                borderRadius={18}
+                refraction={false}
+                backgroundOpacity={0.35}
+                className="glass-surface--panel glass-surface--reading"
+              >
               <article
-                className={`mx-auto rounded-2xl border px-8 sm:px-12 py-9 ${
+                className={`w-full px-8 sm:px-12 py-9 ${
                   settings.fontFamily === 'serif' ? 'font-prose-serif' : 'font-prose-sans'
                 }`}
                 style={{
-                  maxWidth: Math.max(settings.lineWidth, 860),
                   fontSize: `${settings.fontSize}px`,
-                  backgroundColor: 'var(--sheet)',
-                  borderColor: 'var(--border)',
-                  boxShadow: 'var(--shadow-sheet)',
                 }}
               >
                 {/* Page meta & source file chips */}
@@ -1576,13 +1613,24 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                   </div>
                 )}
               </article>
+              </GlassSurface>
+              </div>
             </div>
           ) : null
         ) : mode === 'study' ? (
           activeStudyDoc ? (
-            <div className="flex-1 overflow-y-auto px-6 py-8">
+            <div className="flex-1 overflow-y-auto px-4 py-6">
+              <div className="mx-auto" style={{ maxWidth: Math.max(settings.lineWidth, 860) }}>
+              <GlassSurface
+                width="100%"
+                height="auto"
+                borderRadius={18}
+                refraction={false}
+                backgroundOpacity={0.35}
+                className="glass-surface--panel glass-surface--reading"
+              >
               <article
-                className={`mx-auto rounded-2xl border px-8 sm:px-12 py-9 ${
+                className={`w-full px-8 sm:px-12 py-9 ${
                   settings.fontFamily === 'serif' ? 'font-prose-serif' : 'font-prose-sans'
                 }`}
                 style={{
@@ -1671,6 +1719,8 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                   </div>
                 ) : null}
               </article>
+              </GlassSurface>
+              </div>
             </div>
           ) : (
             /* Study Doc Generator Landing */

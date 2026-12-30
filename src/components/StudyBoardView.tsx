@@ -11,6 +11,9 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { MarkdownViewer } from './MarkdownViewer';
+import { Lightfall } from './Lightfall';
+import { GlassSurface } from './GlassSurface';
+import { WELCOME_DOC_PATH } from '../utils/welcomeDoc';
 import type { AiActionType, NoteItem, ReadingTheme } from '../types';
 
 const NOTE_COLOR: Record<AiActionType, string> = {
@@ -106,11 +109,18 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden folio-desk-dots">
+    <div className="h-full w-full flex flex-col overflow-hidden relative p-2 gap-2" style={{ backgroundColor: 'transparent' }}>
       {/* Board Header */}
+      <GlassSurface
+        width="100%"
+        height={56}
+        borderRadius={14}
+        refraction={false}
+        backgroundOpacity={0.2}
+        className="shrink-0 relative z-10 glass-surface--bar"
+      >
       <div
-        className="shrink-0 h-14 px-6 border-b flex flex-wrap items-center justify-between gap-3"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--sheet) 88%, transparent)', borderColor: 'var(--border)', backdropFilter: 'blur(8px)' }}
+        className="w-full h-full px-5 flex flex-wrap items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3">
           <div
@@ -181,9 +191,30 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
           </div>
         </div>
       </div>
+      </GlassSurface>
 
-      {/* Dot-grid Mind-Map Canvas */}
-      <div className="flex-1 overflow-auto p-8">
+      {/* Lightfall Mind-Map Canvas */}
+      <div className="flex-1 relative min-h-0 overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none z-0" aria-hidden="true">
+          <Lightfall
+            colors={theme === 'night' ? ['#60a5fa', '#a78bfa', '#34d399'] : ['#3b82f6']}
+            backgroundColor={theme === 'night' ? '#1e293b' : '#94a3b8'}
+            speed={0.3}
+            streakCount={2}
+            streakWidth={0.8}
+            twinkle={0.3}
+            backgroundGlow={theme === 'night' ? 0.14 : 0.08}
+            headGlow={0.55}
+            bloom={0.22}
+            dpr={1}
+            opacity={theme === 'night' ? 0.85 : 0.65}
+            mouseInteraction
+            holdToWarp
+            intro
+            lightMode={theme !== 'night'}
+          />
+        </div>
+        <div className="h-full overflow-auto p-8 relative z-10">
         {allNotes.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
             <div
@@ -250,14 +281,17 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
               {groupedByCategory.map(([action, items]) => {
                 const color = NOTE_COLOR[action] || 'var(--accent)';
                 return (
-                  <section
+                  <GlassSurface
                     key={action}
-                    className="rounded-2xl border p-3.5 space-y-3"
-                    style={{
-                      backgroundColor: 'color-mix(in srgb, var(--sheet) 82%, var(--chrome))',
-                      borderColor: 'var(--border)',
-                      boxShadow: 'var(--shadow-card)',
-                    }}
+                    width="100%"
+                    height="auto"
+                    borderRadius={16}
+                    refraction={false}
+                    backgroundOpacity={0.18}
+                    className="glass-surface--panel"
+                  >
+                  <section
+                    className="w-full p-3.5 space-y-3"
                   >
                     {/* Branch Title */}
                     <div className="flex items-center justify-between px-1">
@@ -287,28 +321,38 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
                             key={note.id}
                             className="rounded-xl border border-l-[4px] p-3 space-y-2 transition-shadow"
                             style={{
-                              backgroundColor: 'var(--sheet)',
-                              borderTopColor: 'var(--border)',
-                              borderRightColor: 'var(--border)',
-                              borderBottomColor: 'var(--border)',
+                              backgroundColor: 'color-mix(in srgb, var(--sheet) 82%, transparent)',
+                              borderTopColor: 'color-mix(in srgb, var(--border) 75%, transparent)',
+                              borderRightColor: 'color-mix(in srgb, var(--border) 75%, transparent)',
+                              borderBottomColor: 'color-mix(in srgb, var(--border) 75%, transparent)',
                               borderLeftColor: color,
                               boxShadow: expanded ? 'var(--shadow-sheet)' : 'var(--shadow-card)',
                             }}
                           >
                             {/* Card top meta */}
                             <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                              <button
-                                type="button"
-                                onClick={() => onJumpToSource(note.filePath, note.page)}
-                                className="flex items-center gap-1 min-w-0 cursor-pointer hover:underline"
-                                style={{ color }}
-                                title="跳回原文位置"
-                              >
-                                <FileText className="w-3 h-3 shrink-0" />
-                                <span className="truncate font-medium">{getFileName(note.filePath)}</span>
-                                {note.page && <span className="font-mono-code shrink-0">· P{note.page}</span>}
-                                <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
-                              </button>
+                              {note.filePath === WELCOME_DOC_PATH ? (
+                                <span
+                                  className="flex items-center gap-1 min-w-0 select-none"
+                                  style={{ color }}
+                                >
+                                  <FileText className="w-3 h-3 shrink-0" />
+                                  <span className="truncate font-medium">{getFileName(note.filePath)}</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => onJumpToSource(note.filePath, note.page)}
+                                  className="flex items-center gap-1 min-w-0 cursor-pointer hover:underline"
+                                  style={{ color }}
+                                  title="跳回原文位置"
+                                >
+                                  <FileText className="w-3 h-3 shrink-0" />
+                                  <span className="truncate font-medium">{getFileName(note.filePath)}</span>
+                                  {note.page && <span className="font-mono-code shrink-0">· P{note.page}</span>}
+                                  <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                                </button>
+                              )}
                               <div className="flex items-center gap-0.5 shrink-0">
                                 <button
                                   type="button"
@@ -349,7 +393,7 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => setExpandedId(note.id)}
+                                onClick={() => setExpandedId(expanded ? null : note.id)}
                                 className="w-full text-left text-[11.5px] line-clamp-3 leading-relaxed cursor-pointer hover:opacity-80"
                                 style={{ color: 'var(--ink-muted)' }}
                               >
@@ -361,11 +405,13 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
                       })}
                     </div>
                   </section>
+                  </GlassSurface>
                 );
               })}
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

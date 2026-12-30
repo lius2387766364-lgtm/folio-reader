@@ -69,35 +69,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* AI Engine */}
           <section className="space-y-3">
             <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--ink-subtle)' }}>
-              Gemini 引擎（右键解读）
+              AI 引擎（右键解读 / DeepWiki）
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => onChange({ aiProvider: 'agy' })}
-                className="p-3 rounded-xl border text-left cursor-pointer transition-colors"
+                className="p-2.5 rounded-xl border text-left cursor-pointer transition-colors"
                 style={{
                   borderColor: settings.aiProvider === 'agy' ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: settings.aiProvider === 'agy' ? 'var(--accent-soft)' : 'var(--paper)',
                 }}
               >
-                <div className="flex items-center gap-1.5 font-semibold mb-1" style={{ color: 'var(--ink)' }}>
-                  <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                  本机 Antigravity
+                <div className="flex items-center gap-1 font-semibold mb-1 text-[11.5px]" style={{ color: 'var(--ink)' }}>
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                  Antigravity
                 </div>
-                <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                  复用已登录 `agy` 账号，免 API Key，无需部署服务器
+                <div className="text-[10.5px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
+                  复用本机 agy，免 Key
                 </div>
-                <div className="mt-2 flex items-center gap-1 text-[10.5px]">
+                <div className="mt-1.5 flex items-center gap-1 text-[10px]">
                   {aiStatus?.agyAvailable ? (
                     <>
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-700">已检测到本机 agy</span>
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <span className="text-emerald-700 truncate">已检测到</span>
                     </>
                   ) : (
                     <>
-                      <AlertCircle className="w-3 h-3 text-amber-600" />
-                      <span className="text-amber-700">未检测到 agy</span>
+                      <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />
+                      <span className="text-amber-700 truncate">未检测到</span>
                     </>
                   )}
                 </div>
@@ -106,18 +106,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={() => onChange({ aiProvider: 'gemini-api' })}
-                className="p-3 rounded-xl border text-left cursor-pointer transition-colors"
+                className="p-2.5 rounded-xl border text-left cursor-pointer transition-colors"
                 style={{
                   borderColor: settings.aiProvider === 'gemini-api' ? 'var(--accent)' : 'var(--border)',
                   backgroundColor: settings.aiProvider === 'gemini-api' ? 'var(--accent-soft)' : 'var(--paper)',
                 }}
               >
-                <div className="flex items-center gap-1.5 font-semibold mb-1" style={{ color: 'var(--ink)' }}>
-                  <KeyRound className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                  Gemini API Key
+                <div className="flex items-center gap-1 font-semibold mb-1 text-[11.5px]" style={{ color: 'var(--ink)' }}>
+                  <KeyRound className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                  Gemini API
                 </div>
-                <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                  直连 Google Gemini REST 接口，仅存储在你的本机
+                <div className="text-[10.5px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
+                  Google 接口，仅本地保存
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onChange({ aiProvider: 'deepseek-api', deepseekModel: settings.deepseekModel || 'deepseek-flash' })}
+                className="p-2.5 rounded-xl border text-left cursor-pointer transition-colors"
+                style={{
+                  borderColor: settings.aiProvider === 'deepseek-api' ? 'var(--accent)' : 'var(--border)',
+                  backgroundColor: settings.aiProvider === 'deepseek-api' ? 'var(--accent-soft)' : 'var(--paper)',
+                }}
+              >
+                <div className="flex items-center gap-1 font-semibold mb-1 text-[11.5px]" style={{ color: 'var(--ink)' }}>
+                  <KeyRound className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                  DeepSeek API
+                </div>
+                <div className="text-[10.5px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
+                  V4.1 / Pro 直连，仅本地保存
                 </div>
               </button>
             </div>
@@ -141,6 +159,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
                 </select>
+              </div>
+            ) : settings.aiProvider === 'deepseek-api' ? (
+              <div className="space-y-2.5">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+                    DeepSeek API Key（仅本地保存）
+                  </label>
+                  <input
+                    type="password"
+                    value={settings.deepseekApiKey || ''}
+                    onChange={(e) => onChange({ deepseekApiKey: e.target.value })}
+                    placeholder="sk-..."
+                    className="w-full px-3 py-2 rounded-lg border text-xs font-mono-code outline-none"
+                    style={{
+                      backgroundColor: 'var(--paper)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+                    模型
+                  </label>
+                  <select
+                    value={
+                      !settings.deepseekModel || settings.deepseekModel === 'deepseek-chat'
+                        ? 'deepseek-flash'
+                        : settings.deepseekModel === 'deepseek-reasoner'
+                          ? 'deepseek-v4-pro'
+                          : settings.deepseekModel
+                    }
+                    onChange={(e) => onChange({ deepseekModel: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-xs outline-none"
+                    style={{
+                      backgroundColor: 'var(--paper)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    {(
+                      aiStatus?.deepseekApiModels || [
+                        { id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash (deepseek-flash) · 极速推荐' },
+                        { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro (deepseek-v4-pro) · 旗舰推理' },
+                      ]
+                    ).map((m) => (
+                      <option key={m.id} value={m.id}>{m.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             ) : (
               <div className="space-y-2.5">

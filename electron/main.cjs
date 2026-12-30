@@ -537,6 +537,10 @@ ipcMain.handle('ai:status', () => {
       { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
       { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
     ],
+    deepseekApiModels: [
+      { id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash (deepseek-flash) · 极速推荐' },
+      { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro (deepseek-v4-pro) · 旗舰推理' },
+    ],
   };
 });
 
@@ -557,6 +561,72 @@ ipcMain.handle('ai:stream', async (event, payload) => {
       event.sender.send(channel, data);
     }
   };
+
+  if (provider === 'deepseek-api') {
+    if (!apiKey || !apiKey.trim()) {
+      send('ai:error', { requestId, error: '未配置 DeepSeek API Key。请在右上角设置中填写，或切换到本机 Antigravity (agy) 免 Key 模式。' });
+      return;
+    }
+    const controller = new AbortController();
+    activeJobs.set(requestId, () => controller.abort());
+    const resolvedModel =
+      !model || model === 'deepseek-chat'
+        ? 'deepseek-flash'
+        : model === 'deepseek-reasoner'
+          ? 'deepseek-v4-pro'
+          : model;
+    try {
+      const res = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey.trim()}`,
+        },
+        body: JSON.stringify({
+          model: resolvedModel,
+          messages: [{ role: 'user', content: prompt }],
+          stream: true,
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`DeepSeek API 返回 ${res.status}: ${errText.slice(0, 300)}`);
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const delta = parsed?.choices?.[0]?.delta?.content;
+            if (delta) {
+              send('ai:chunk', { requestId, delta });
+            }
+          } catch {}
+        }
+      }
+      send('ai:done', { requestId });
+    } catch (err) {
+      if (controller.signal.aborted) {
+        send('ai:done', { requestId, cancelled: true });
+      } else {
+        send('ai:error', { requestId, error: String(err.message || err) });
+      }
+    } finally {
+      activeJobs.delete(requestId);
+    }
+    return;
+  }
 
   if (provider === 'gemini-api') {
     if (!apiKey || !apiKey.trim()) {

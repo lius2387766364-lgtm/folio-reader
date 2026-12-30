@@ -3,6 +3,7 @@
 
 :root,
 [data-theme="paper"] {
+  color-scheme: light;
   --paper: #eef1f5;
   --sheet: #ffffff;
   --chrome: #f6f8fa;
@@ -41,6 +42,7 @@
 }
 
 [data-theme="sepia"] {
+  color-scheme: light;
   --paper: #ebe4d5;
   --sheet: #faf6ed;
   --chrome: #f1ebde;
@@ -79,6 +81,7 @@
 }
 
 [data-theme="night"] {
+  color-scheme: dark;
   --paper: #0c1220;
   --sheet: #151f31;
   --chrome: #101829;
@@ -149,9 +152,15 @@ body,
 
 .folio-floating-panel {
   border-radius: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   box-shadow: var(--shadow-sheet);
   overflow: hidden;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+[data-theme="night"] .folio-floating-panel {
+  border-color: rgba(148, 163, 184, 0.14);
 }
 
 ::-webkit-scrollbar {
@@ -487,4 +496,616 @@ body,
 }
 .animate-cursor-pulse {
   animation: folioPulseDot 1.1s ease-in-out infinite;
+}
+
+/* Aurora Dynamic Breathing Background (Empty Desk) */
+.folio-aurora-bg {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--sheet);
+}
+
+.folio-aurora-layer {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(72px) saturate(1.25);
+  will-change: transform, opacity;
+}
+
+.folio-aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: normal;
+  will-change: transform, opacity;
+}
+
+/* Paper (Light) theme — crisp sky, cyan, indigo & mint aurora */
+.folio-aurora-orb-1 {
+  width: 58%;
+  height: 58%;
+  top: 4%;
+  left: 6%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.34) 0%, rgba(96, 165, 250, 0.16) 45%, transparent 72%);
+  animation: folioAuroraBreathe1 12s ease-in-out infinite;
+}
+
+.folio-aurora-orb-2 {
+  width: 54%;
+  height: 54%;
+  top: 12%;
+  right: 4%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.30) 0%, rgba(167, 139, 250, 0.14) 45%, transparent 72%);
+  animation: folioAuroraBreathe2 15s ease-in-out infinite;
+}
+
+.folio-aurora-orb-3 {
+  width: 60%;
+  height: 56%;
+  bottom: 4%;
+  left: 18%;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.30) 0%, rgba(56, 189, 248, 0.14) 46%, transparent 72%);
+  animation: folioAuroraBreathe3 18s ease-in-out infinite;
+}
+
+.folio-aurora-orb-4 {
+  width: 44%;
+  height: 44%;
+  top: 34%;
+  left: 30%;
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.16) 0%, rgba(196, 181, 253, 0.10) 48%, transparent 72%);
+  animation: folioAuroraBreathe4 11s ease-in-out infinite;
+}
+
+/* Sepia theme — warm sunlit amber, rose & sage aurora */
+[data-theme="sepia"] .folio-aurora-orb-1 {
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(251, 191, 36, 0.10) 45%, transparent 72%);
+}
+[data-theme="sepia"] .folio-aurora-orb-2 {
+  background: radial-gradient(circle, rgba(217, 119, 6, 0.18) 0%, rgba(244, 114, 182, 0.10) 45%, transparent 72%);
+}
+[data-theme="sepia"] .folio-aurora-orb-3 {
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.18) 0%, rgba(96, 165, 250, 0.10) 46%, transparent 72%);
+}
+[data-theme="sepia"] .folio-aurora-orb-4 {
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.16) 0%, transparent 70%);
+}
+
+/* Night theme — vivid atmospheric northern lights */
+[data-theme="night"] .folio-aurora-layer {
+  filter: blur(80px) saturate(1.35);
+}
+[data-theme="night"] .folio-aurora-orb-1 {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.36) 0%, rgba(37, 99, 235, 0.14) 45%, transparent 72%);
+}
+[data-theme="night"] .folio-aurora-orb-2 {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.34) 0%, rgba(99, 102, 241, 0.14) 45%, transparent 72%);
+}
+[data-theme="night"] .folio-aurora-orb-3 {
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(6, 182, 212, 0.14) 46%, transparent 72%);
+}
+[data-theme="night"] .folio-aurora-orb-4 {
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.18) 0%, rgba(168, 85, 247, 0.10) 48%, transparent 72%);
+}
+
+/* Soft radial vignette so edges settle cleanly and center stays airy */
+.folio-aurora-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 50%,
+    color-mix(in srgb, var(--sheet) 22%, transparent) 0%,
+    color-mix(in srgb, var(--sheet) 60%, transparent) 100%
+  );
+}
+
+@keyframes folioAuroraBreathe1 {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(0.92);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(10%, 8%, 0) scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes folioAuroraBreathe2 {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1.08);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(-12%, 10%, 0) scale(0.86);
+    opacity: 0.5;
+  }
+}
+
+@keyframes folioAuroraBreathe3 {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(0.9);
+    opacity: 0.6;
+  }
+  33% {
+    transform: translate3d(8%, -10%, 0) scale(1.14);
+    opacity: 0.95;
+  }
+  66% {
+    transform: translate3d(-8%, -4%, 0) scale(1.02);
+    opacity: 0.72;
+  }
+}
+
+@keyframes folioAuroraBreathe4 {
+  0%, 100% {
+    transform: translate3d(-4%, 4%, 0) scale(0.82);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(6%, -6%, 0) scale(1.22);
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-aurora-orb {
+    animation: none;
+  }
+}
+
+/* ShapeGrid interactive canvas background */
+.shape-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.shape-grid-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  transform-origin: 0 0;
+}
+
+/* GlassSurface liquid-glass component */
+.glass-surface {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: opacity 0.26s ease-out;
+}
+
+.glass-surface__filter {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: -1;
+}
+
+.glass-surface__content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border-radius: inherit;
+  position: relative;
+  z-index: 1;
+}
+
+.glass-surface--tight > .glass-surface__content {
+  padding: 0;
+}
+
+.glass-surface--panel > .glass-surface__content {
+  padding: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: 0;
+  min-width: 0;
+}
+
+.glass-surface--bar > .glass-surface__content {
+  padding: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.glass-surface--svg {
+  background: light-dark(hsl(0 0% 100% / var(--glass-frost, 0)), hsl(0 0% 0% / var(--glass-frost, 0)));
+  backdrop-filter: var(--filter-id, url(#glass-filter)) saturate(var(--glass-saturation, 1));
+  box-shadow:
+    0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%))
+      inset,
+    0 0 10px 4px light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%))
+      inset,
+    0px 4px 16px rgba(17, 17, 26, 0.05),
+    0px 8px 24px rgba(17, 17, 26, 0.05),
+    0px 16px 56px rgba(17, 17, 26, 0.05),
+    0px 4px 16px rgba(17, 17, 26, 0.05) inset,
+    0px 8px 24px rgba(17, 17, 26, 0.05) inset,
+    0px 16px 56px rgba(17, 17, 26, 0.05) inset;
+}
+
+.glass-surface--webgl {
+  box-shadow:
+    0px 4px 16px rgba(17, 17, 26, 0.05),
+    0px 8px 24px rgba(17, 17, 26, 0.05),
+    0px 16px 56px rgba(17, 17, 26, 0.05);
+}
+
+.glass-surface__canvas,
+.glass-surface__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass-surface__frame {
+  background: light-dark(hsl(0 0% 100% / var(--glass-frost, 0)), hsl(0 0% 0% / var(--glass-frost, 0)));
+  box-shadow:
+    0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%))
+      inset,
+    0 0 10px 4px light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%))
+      inset,
+    0px 4px 16px rgba(17, 17, 26, 0.05) inset,
+    0px 8px 24px rgba(17, 17, 26, 0.05) inset,
+    0px 16px 56px rgba(17, 17, 26, 0.05) inset;
+}
+
+.glass-surface--fallback {
+  background: light-dark(
+    hsl(0 0% 100% / calc(0.18 + var(--glass-frost, 0) * 0.55)),
+    hsl(222 36% 12% / calc(0.42 + var(--glass-frost, 0) * 0.45))
+  );
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+  backdrop-filter: blur(10px) saturate(1.25);
+  box-shadow:
+    inset 0 1px 0 0 light-dark(hsl(0 0% 100% / 0.8), hsl(0 0% 100% / 0.18)),
+    inset 0 -1px 0 0 light-dark(hsl(0 0% 100% / 0.3), hsl(0 0% 100% / 0.06)),
+    inset 0 0 0 1px light-dark(rgba(15, 23, 42, 0.08), rgba(255, 255, 255, 0.08)),
+    0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+/* Large scrolling reading surfaces: crisp translucent tint without heavy per-frame blur */
+.glass-surface--reading {
+  background: light-dark(
+    rgba(255, 255, 255, 0.88),
+    rgba(19, 27, 43, 0.82)
+  );
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 1px 0 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.12)),
+    inset 0 0 0 1px light-dark(rgba(15, 23, 42, 0.08), rgba(148, 163, 184, 0.16)),
+    0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+.glass-surface--reading .glass-surface__sheen,
+.glass-surface--reading .glass-surface__rim {
+  display: none;
+}
+
+.glass-surface__sheen,
+.glass-surface__rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass-surface__sheen {
+  background: linear-gradient(
+    135deg,
+    light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.14)) 0%,
+    transparent 42%,
+    transparent 64%,
+    light-dark(hsl(0 0% 100% / 0.18), hsl(0 0% 100% / 0.05)) 100%
+  );
+}
+
+.glass-surface__rim {
+  padding: 3px;
+  background: linear-gradient(
+    150deg,
+    light-dark(hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0.34)),
+    light-dark(hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)) 45%,
+    light-dark(hsl(0 0% 100% / 0.08), hsl(0 0% 100% / 0.02)) 60%,
+    light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.18))
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.glass-surface__line,
+.glass-surface__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.glass-surface--svg .glass-surface__line,
+.glass-surface--webgl .glass-surface__line {
+  background: light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%));
+}
+
+.glass-surface--svg .glass-surface__glow,
+.glass-surface--webgl .glass-surface__glow {
+  background: light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%));
+}
+
+.glass-surface--fallback .glass-surface__line {
+  background: light-dark(color-mix(in oklch, black, transparent 88%), color-mix(in oklch, white, transparent 72%));
+}
+
+.glass-surface--fallback .glass-surface__glow {
+  background: light-dark(color-mix(in oklch, white, transparent 72%), color-mix(in oklch, white, transparent 90%));
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-surface--fallback {
+    background: light-dark(hsl(0 0% 100% / 0.72), hsl(0 0% 12% / 0.72));
+  }
+}
+
+.glass-surface:focus-visible {
+  outline: 2px solid light-dark(#007aff, #0a84ff);
+  outline-offset: 2px;
+}
+
+/* TextCursor sparkle trail */
+.text-cursor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.text-cursor__layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.text-cursor__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  will-change: transform, opacity;
+}
+
+/* Lightfall WebGL streaks background */
+.lightfall-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.lightfall-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* GlassIcons tilted-plate WebGL icons */
+.glass-icons {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--glass-icons-row-gap) var(--glass-icons-gap);
+  box-sizing: border-box;
+  max-width: calc(
+    var(--glass-icons-columns) * var(--glass-icons-size) + (var(--glass-icons-columns) - 1) * var(--glass-icons-gap)
+  );
+  margin: 0 auto;
+  isolation: isolate;
+}
+
+.glass-icons-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glass-icons-canvas {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+
+.glass-icon {
+  position: relative;
+  flex: none;
+  width: var(--glass-icons-size);
+  height: var(--glass-icons-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glass-icon-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--glass-icons-radius);
+  will-change: transform, opacity;
+}
+
+.glass-icon-plate--tilt {
+  transform: rotate(var(--glass-icons-tilt));
+  transform-origin: 100% 100%;
+}
+
+.glass-icon-plate--offset {
+  transform: translate(calc(var(--glass-icons-spread) * 26%), calc(var(--glass-icons-spread) * -26%));
+}
+
+.glass-icon-plate--circle {
+  inset: 9%;
+  border-radius: 50%;
+  transform: translate(calc(var(--glass-icons-spread) * 29%), calc(var(--glass-icons-spread) * -29%));
+}
+
+.glass-icon-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: var(--glass-icons-radius);
+  background: linear-gradient(var(--glass-icons-tint), var(--glass-icons-tint));
+  box-shadow: 0 12px 24px -14px var(--glass-icons-drop);
+  will-change: transform, opacity;
+}
+
+.glass-icon-shade,
+.glass-icon-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+.glass-icon-shade {
+  opacity: var(--glass-icons-shade);
+}
+
+.glass-icon-shine {
+  opacity: var(--glass-icons-shine);
+}
+
+.glass-icon-face {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: var(--glass-icons-radius);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.glass-icon:focus-visible .glass-icon-face {
+  outline: 2px solid var(--glass-icons-label);
+  outline-offset: 4px;
+}
+
+.glass-icon-glyph {
+  display: grid;
+  place-items: center;
+  width: 44%;
+  height: 44%;
+  color: var(--glass-icons-ink);
+  filter: drop-shadow(0 1px 3px var(--glass-icons-glyph-shadow));
+}
+
+.glass-icon-glyph > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.glass-icon-label {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 2;
+  color: var(--glass-icons-label);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-icons--labels-hover .glass-icon-label {
+  opacity: 0;
+  transform: translate(-50%, -4px);
+}
+
+.glass-icons--labels-hover .glass-icon:focus-visible .glass-icon-label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.glass-icons.is-intro .glass-icon-plate,
+.glass-icons.is-intro .glass-icon-glass,
+.glass-icons.is-intro .glass-icon-face,
+.glass-icons.is-intro.glass-icons--labels-always .glass-icon-label {
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .glass-icons--labels-hover .glass-icon:hover .glass-icon-label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-icon-label {
+    transition: none;
+  }
+}
+
+/* Galaxy WebGL starfield backdrop */
+.galaxy-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.galaxy-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
