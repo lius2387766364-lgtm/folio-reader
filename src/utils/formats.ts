@@ -1,6 +1,6 @@
 import type { TocItem } from '../types';
 
-export type DocKind = 'markdown' | 'pdf' | 'docx' | 'html' | 'csv' | 'ipynb' | 'code' | 'text';
+export type DocKind = 'markdown' | 'pdf' | 'docx' | 'html' | 'csv' | 'ipynb' | 'video' | 'code' | 'text';
 
 const EXT_TO_LANG: Record<string, string> = {
   '.js': 'javascript',
@@ -76,6 +76,7 @@ export function getDocKind(ext: string, fileName = ''): DocKind {
   if (['.html', '.htm'].includes(e)) return 'html';
   if (['.csv', '.tsv'].includes(e)) return 'csv';
   if (e === '.ipynb') return 'ipynb';
+  if (['.mp4', '.webm', '.mov', '.m4v', '.mkv', '.ogg', '.ogv'].includes(e)) return 'video';
   if (EXT_TO_LANG[e] || base === 'dockerfile' || base === 'makefile') return 'code';
   return 'text';
 }
@@ -96,6 +97,7 @@ export function getFormatBadge(ext: string, fileName = ''): string {
     case 'html': return 'HTML';
     case 'csv': return ext.toLowerCase() === '.tsv' ? 'TSV' : 'CSV';
     case 'ipynb': return 'IPYNB';
+    case 'video': return (ext.replace('.', '') || 'VIDEO').toUpperCase().slice(0, 6);
     case 'code': return (ext.replace('.', '') || fileName).toUpperCase().slice(0, 6);
     default: return (ext.replace('.', '') || 'TXT').toUpperCase().slice(0, 6);
   }

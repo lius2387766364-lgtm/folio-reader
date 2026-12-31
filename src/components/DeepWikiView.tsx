@@ -21,6 +21,9 @@ import {
   ArrowLeft,
   GraduationCap,
   ExternalLink,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
 } from 'lucide-react';
 import { MarkdownViewer, type SourcePeekResult } from './MarkdownViewer';
 import { GlassSurface } from './GlassSurface';
@@ -74,6 +77,8 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [mode, setMode] = useState<'wiki' | 'study' | 'ask'>('wiki');
   const [depth, setDepth] = useState<WikiDepth>('deep');
+  const [wikiZoom, setWikiZoom] = useState(1);
+  const [wikiFitWidth, setWikiFitWidth] = useState(false);
 
   const [studyStyle, setStudyStyle] = useState<StudyDocStyle>('tutorial');
   const [studyScope, setStudyScope] = useState<'all' | 'page'>('all');
@@ -377,6 +382,10 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
   );
 
   const handlePickLocalFolder = async () => {
+    if (!window.folio) {
+      onToast('请在 Folio 墨阅桌面客户端（Electron）中选择项目文件夹');
+      return;
+    }
     const dir = await window.folio.openFolderDialog();
     if (!dir) return;
     await createWikiFromPath(dir);
@@ -1368,10 +1377,85 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 h-full overflow-hidden flex flex-col" style={{ backgroundColor: 'transparent' }}>
+        {(mode === 'wiki' || mode === 'study') && (
+          <div
+            className="shrink-0 h-9 px-3 border-b flex items-center justify-between text-xs select-none"
+            style={{
+              backgroundColor: 'var(--chrome)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink-muted)',
+            }}
+          >
+            <span className="truncate font-medium" style={{ color: 'var(--ink-subtle)' }}>
+              {mode === 'wiki' ? activePage?.title || activeWiki?.title : activeStudyDoc?.title || '精学工坊'}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setWikiFitWidth(false);
+                  setWikiZoom((z) => Math.max(0.6, Number((z - 0.15).toFixed(2))));
+                }}
+                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                title="缩小"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWikiFitWidth(false);
+                  setWikiZoom(1);
+                }}
+                className="w-12 text-center font-mono-code rounded hover:bg-black/5 cursor-pointer py-0.5"
+                style={{ color: 'var(--ink)' }}
+                title="点击重置为 100%"
+              >
+                {wikiFitWidth ? '适宽' : `${Math.round(wikiZoom * 100)}%`}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWikiFitWidth(false);
+                  setWikiZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))));
+                }}
+                className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                title="放大"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !wikiFitWidth;
+                  setWikiFitWidth(next);
+                  if (next) setWikiZoom(1);
+                }}
+                className="flex items-center gap-1 px-2 py-1 rounded hover:bg-black/5 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: wikiFitWidth ? 'var(--accent-soft)' : 'transparent',
+                  color: wikiFitWidth ? 'var(--accent)' : 'var(--ink-muted)',
+                }}
+                title={wikiFitWidth ? '取消适应宽度' : '适应屏幕宽度'}
+              >
+                <Maximize2 className="w-3 h-3" />
+                <span>适宽</span>
+              </button>
+            </div>
+          </div>
+        )}
         {mode === 'wiki' ? (
           activePage ? (
-            <div ref={wikiScrollRef} className="flex-1 overflow-y-auto px-4 py-6">
-              <div className="mx-auto" style={{ maxWidth: Math.max(settings.lineWidth, 860) }}>
+            <div ref={wikiScrollRef} className="flex-1 overflow-auto px-4 py-6">
+              <div
+                className="mx-auto transition-[width,max-width] duration-150"
+                style={{
+                  width: wikiFitWidth
+                    ? '100%'
+                    : `${Math.round(Math.max(settings.lineWidth, 860) * wikiZoom)}px`,
+                  maxWidth: wikiFitWidth ? '100%' : wikiZoom > 1 ? 'none' : '100%',
+                }}
+              >
               <GlassSurface
                 width="100%"
                 height="auto"
@@ -1385,7 +1469,7 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                   settings.fontFamily === 'serif' ? 'font-prose-serif' : 'font-prose-sans'
                 }`}
                 style={{
-                  fontSize: `${settings.fontSize}px`,
+                  fontSize: `${Math.round(settings.fontSize * (wikiFitWidth ? 1 : wikiZoom) * 10) / 10}px`,
                 }}
               >
                 {/* Page meta & source file chips */}
@@ -1619,8 +1703,16 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
           ) : null
         ) : mode === 'study' ? (
           activeStudyDoc ? (
-            <div className="flex-1 overflow-y-auto px-4 py-6">
-              <div className="mx-auto" style={{ maxWidth: Math.max(settings.lineWidth, 860) }}>
+            <div className="flex-1 overflow-auto px-4 py-6">
+              <div
+                className="mx-auto transition-[width,max-width] duration-150"
+                style={{
+                  width: wikiFitWidth
+                    ? '100%'
+                    : `${Math.round(Math.max(settings.lineWidth, 860) * wikiZoom)}px`,
+                  maxWidth: wikiFitWidth ? '100%' : wikiZoom > 1 ? 'none' : '100%',
+                }}
+              >
               <GlassSurface
                 width="100%"
                 height="auto"
@@ -1634,8 +1726,7 @@ export const DeepWikiView: React.FC<DeepWikiViewProps> = ({
                   settings.fontFamily === 'serif' ? 'font-prose-serif' : 'font-prose-sans'
                 }`}
                 style={{
-                  maxWidth: Math.max(settings.lineWidth, 860),
-                  fontSize: `${settings.fontSize}px`,
+                  fontSize: `${Math.round(settings.fontSize * (wikiFitWidth ? 1 : wikiZoom) * 10) / 10}px`,
                   backgroundColor: 'var(--sheet)',
                   borderColor: 'var(--border)',
                   boxShadow: 'var(--shadow-sheet)',

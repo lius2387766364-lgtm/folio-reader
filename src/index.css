@@ -498,165 +498,6 @@ body,
   animation: folioPulseDot 1.1s ease-in-out infinite;
 }
 
-/* Aurora Dynamic Breathing Background (Empty Desk) */
-.folio-aurora-bg {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--sheet);
-}
-
-.folio-aurora-layer {
-  position: absolute;
-  inset: -25%;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(72px) saturate(1.25);
-  will-change: transform, opacity;
-}
-
-.folio-aurora-orb {
-  position: absolute;
-  border-radius: 50%;
-  mix-blend-mode: normal;
-  will-change: transform, opacity;
-}
-
-/* Paper (Light) theme — crisp sky, cyan, indigo & mint aurora */
-.folio-aurora-orb-1 {
-  width: 58%;
-  height: 58%;
-  top: 4%;
-  left: 6%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.34) 0%, rgba(96, 165, 250, 0.16) 45%, transparent 72%);
-  animation: folioAuroraBreathe1 12s ease-in-out infinite;
-}
-
-.folio-aurora-orb-2 {
-  width: 54%;
-  height: 54%;
-  top: 12%;
-  right: 4%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.30) 0%, rgba(167, 139, 250, 0.14) 45%, transparent 72%);
-  animation: folioAuroraBreathe2 15s ease-in-out infinite;
-}
-
-.folio-aurora-orb-3 {
-  width: 60%;
-  height: 56%;
-  bottom: 4%;
-  left: 18%;
-  background: radial-gradient(circle, rgba(45, 212, 191, 0.30) 0%, rgba(56, 189, 248, 0.14) 46%, transparent 72%);
-  animation: folioAuroraBreathe3 18s ease-in-out infinite;
-}
-
-.folio-aurora-orb-4 {
-  width: 44%;
-  height: 44%;
-  top: 34%;
-  left: 30%;
-  background: radial-gradient(circle, rgba(244, 114, 182, 0.16) 0%, rgba(196, 181, 253, 0.10) 48%, transparent 72%);
-  animation: folioAuroraBreathe4 11s ease-in-out infinite;
-}
-
-/* Sepia theme — warm sunlit amber, rose & sage aurora */
-[data-theme="sepia"] .folio-aurora-orb-1 {
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(251, 191, 36, 0.10) 45%, transparent 72%);
-}
-[data-theme="sepia"] .folio-aurora-orb-2 {
-  background: radial-gradient(circle, rgba(217, 119, 6, 0.18) 0%, rgba(244, 114, 182, 0.10) 45%, transparent 72%);
-}
-[data-theme="sepia"] .folio-aurora-orb-3 {
-  background: radial-gradient(circle, rgba(20, 184, 166, 0.18) 0%, rgba(96, 165, 250, 0.10) 46%, transparent 72%);
-}
-[data-theme="sepia"] .folio-aurora-orb-4 {
-  background: radial-gradient(circle, rgba(251, 146, 60, 0.16) 0%, transparent 70%);
-}
-
-/* Night theme — vivid atmospheric northern lights */
-[data-theme="night"] .folio-aurora-layer {
-  filter: blur(80px) saturate(1.35);
-}
-[data-theme="night"] .folio-aurora-orb-1 {
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.36) 0%, rgba(37, 99, 235, 0.14) 45%, transparent 72%);
-}
-[data-theme="night"] .folio-aurora-orb-2 {
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.34) 0%, rgba(99, 102, 241, 0.14) 45%, transparent 72%);
-}
-[data-theme="night"] .folio-aurora-orb-3 {
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(6, 182, 212, 0.14) 46%, transparent 72%);
-}
-[data-theme="night"] .folio-aurora-orb-4 {
-  background: radial-gradient(circle, rgba(236, 72, 153, 0.18) 0%, rgba(168, 85, 247, 0.10) 48%, transparent 72%);
-}
-
-/* Soft radial vignette so edges settle cleanly and center stays airy */
-.folio-aurora-veil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse 70% 60% at 50% 50%,
-    color-mix(in srgb, var(--sheet) 22%, transparent) 0%,
-    color-mix(in srgb, var(--sheet) 60%, transparent) 100%
-  );
-}
-
-@keyframes folioAuroraBreathe1 {
-  0%, 100% {
-    transform: translate3d(0%, 0%, 0) scale(0.92);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(10%, 8%, 0) scale(1.18);
-    opacity: 1;
-  }
-}
-
-@keyframes folioAuroraBreathe2 {
-  0%, 100% {
-    transform: translate3d(0%, 0%, 0) scale(1.08);
-    opacity: 0.92;
-  }
-  50% {
-    transform: translate3d(-12%, 10%, 0) scale(0.86);
-    opacity: 0.5;
-  }
-}
-
-@keyframes folioAuroraBreathe3 {
-  0%, 100% {
-    transform: translate3d(0%, 0%, 0) scale(0.9);
-    opacity: 0.6;
-  }
-  33% {
-    transform: translate3d(8%, -10%, 0) scale(1.14);
-    opacity: 0.95;
-  }
-  66% {
-    transform: translate3d(-8%, -4%, 0) scale(1.02);
-    opacity: 0.72;
-  }
-}
-
-@keyframes folioAuroraBreathe4 {
-  0%, 100% {
-    transform: translate3d(-4%, 4%, 0) scale(0.82);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translate3d(6%, -6%, 0) scale(1.22);
-    opacity: 0.9;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .folio-aurora-orb {
-    animation: none;
-  }
-}
-
 /* ShapeGrid interactive canvas background */
 .shape-grid {
   position: relative;
@@ -878,47 +719,6 @@ body,
   outline-offset: 2px;
 }
 
-/* TextCursor sparkle trail */
-.text-cursor {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.text-cursor__layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.text-cursor__item {
-  position: absolute;
-  top: 0;
-  left: 0;
-  white-space: pre;
-  will-change: transform, opacity;
-}
-
-/* Lightfall WebGL streaks background */
-.lightfall-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.lightfall-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 /* GlassIcons tilted-plate WebGL icons */
 .glass-icons {
   position: relative;
@@ -1094,18 +894,26 @@ body,
   }
 }
 
-/* Galaxy WebGL starfield backdrop */
-.galaxy-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+@keyframes folio-danmaku-fly {
+  0% {
+    transform: translate3d(100vw, 0, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-120%, 0, 0);
+    opacity: 0;
+  }
 }
 
-.galaxy-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+.animate-folio-danmaku {
+  animation-name: folio-danmaku-fly;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
 }

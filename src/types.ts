@@ -33,6 +33,7 @@ export interface NoteItem {
 export interface ReadingProgress {
   scrollTop?: number;
   page?: number;
+  videoTime?: number;
   updatedAt: number;
 }
 
@@ -41,6 +42,7 @@ export interface AppSettings {
   fontFamily: FontFamily;
   fontSize: number;
   lineWidth: number;
+  fitWidth?: boolean;
   aiProvider: AiProvider;
   agyModel: string;
   geminiApiKey: string;
@@ -48,6 +50,38 @@ export interface AppSettings {
   deepseekApiKey?: string;
   deepseekModel?: string;
   targetLang: string;
+  cloudyPath?: string;
+}
+
+export interface LeetCodeSubmission {
+  id: string;
+  frontendId?: string;
+  title: string;
+  titleSlug: string;
+  timestamp: number;
+  dateKey: string; // YYYY-MM-DD
+  url: string;
+  manual?: boolean;
+}
+
+export interface LeetCodeProfile {
+  realName?: string;
+  easy: number;
+  medium: number;
+  hard: number;
+  total: number;
+  streak: number;
+  activeDays: number;
+}
+
+export interface LeetCodeState {
+  username: string;
+  site: 'cn' | 'com';
+  lastSyncedAt?: number;
+  profile?: LeetCodeProfile;
+  calendar: Record<string, number>;
+  recentSolved: LeetCodeSubmission[];
+  manualSolved?: LeetCodeSubmission[];
 }
 
 export interface FolioStore {
@@ -55,6 +89,8 @@ export interface FolioStore {
   pinnedFolders: string[];
   notes: Record<string, NoteItem[]>;
   progress: Record<string, ReadingProgress>;
+  readingTime?: Record<string, number>; // YYYY-MM-DD -> seconds
+  leetcode?: LeetCodeState;
   settings: AppSettings;
 }
 
@@ -81,6 +117,7 @@ export interface LoadedDocument {
   size: number;
   mtime: number;
   isBinary: boolean;
+  isVideo?: boolean;
   text?: string;
   data?: Uint8Array;
   isVirtual?: boolean;
@@ -215,6 +252,23 @@ export interface RepoFileSnippet {
   score?: number;
 }
 
+export interface MusicTrack {
+  id: number;
+  name: string;
+  artist: string;
+  album: string;
+  cover: string;
+  durationMs: number;
+}
+
+export interface MusicPlaylist {
+  id: number;
+  name: string;
+  cover: string;
+  trackCount: number;
+  playCount: number;
+}
+
 declare global {
   interface Window {
     folio: {
@@ -222,6 +276,7 @@ declare global {
       storeSave: (data: FolioStore) => Promise<boolean>;
       openFilesDialog: () => Promise<string[]>;
       openFolderDialog: () => Promise<string | null>;
+      openSubtitleDialog: () => Promise<{ path: string; name: string; text: string } | null>;
       readFile: (filePath: string) => Promise<LoadedDocument>;
       readDirTree: (folderPath: string) => Promise<FileEntry[]>;
       searchInFolder: (folderPath: string, query: string) => Promise<FolderSearchHit[]>;
@@ -240,6 +295,27 @@ declare global {
       wikiGetSourceMtimes: (repoPath: string, relPaths: string[]) => Promise<Record<string, number>>;
       wikiCheckStale: (repoPath: string, pages: WikiPageData[]) => Promise<Record<string, string[]>>;
       wikiExportFolder: (wiki: WikiProject) => Promise<{ outDir: string; exportedPages: number; exportedStudy: number } | null>;
+      leetcodeSync: (payload: { username: string; site: 'cn' | 'com' }) => Promise<LeetCodeState>;
+      cloudyDetect: (customPath?: string) => Promise<{ installed: boolean; exePath: string | null; running: boolean }>;
+      cloudyPick: () => Promise<string | null>;
+      cloudyLaunch: (customPath?: string) => Promise<{ launched: boolean; exePath: string }>;
+      musicStatus: () => Promise<{
+        loggedIn: boolean;
+        profile: { userId: number; nickname: string; avatarUrl: string } | null;
+      }>;
+      musicQrStart: () => Promise<{ key: string; qrimg: string }>;
+      musicQrCheck: (key: string) => Promise<{ code: number; message: string }>;
+      musicLogout: () => Promise<{ ok: boolean }>;
+      musicSearch: (keywords: string, limit?: number) => Promise<MusicTrack[]>;
+      musicPersonalized: (limit?: number) => Promise<MusicPlaylist[]>;
+      musicUserPlaylists: (uid: number) => Promise<MusicPlaylist[]>;
+      musicPlaylistTracks: (id: number, limit?: number) => Promise<MusicTrack[]>;
+      musicDailySongs: () => Promise<MusicTrack[]>;
+      musicSongUrl: (id: number) => Promise<{ url: string; br: number; level: string }>;
+      musicLyric: (id: number) => Promise<{ lrc: string; tlyric: string }>;
+      lyricToggle: () => Promise<{ open: boolean }>;
+      lyricStatus: () => Promise<{ open: boolean }>;
+      lyricUpdate: (payload: { text: string; trans?: string; trackName?: string }) => Promise<boolean>;
       getPathForFile: (file: File) => string;
       aiStatus: () => Promise<AiStatus>;
       aiStream: (payload: {

@@ -1,7 +1,14 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import mermaid from 'mermaid';
 import { Check, Copy, Code2, Loader2, Sparkles } from 'lucide-react';
 import type { ReadingTheme } from '../types';
+
+let mermaidPromise: Promise<typeof import('mermaid')['default']> | null = null;
+function loadMermaid() {
+  if (!mermaidPromise) {
+    mermaidPromise = import('mermaid').then((m) => m.default);
+  }
+  return mermaidPromise;
+}
 
 interface MermaidBlockProps {
   chart: string;
@@ -58,6 +65,7 @@ const MermaidBlockInner: React.FC<MermaidBlockProps> = ({
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       const tryRender = async (code: string) => {
+        const mermaid = await loadMermaid();
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: 'loose',

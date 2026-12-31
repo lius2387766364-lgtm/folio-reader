@@ -320,17 +320,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] mb-1" style={{ color: 'var(--ink-muted)' }}>
-                版心宽度：{settings.lineWidth}px
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                  版心宽度：{settings.fitWidth ? '适应屏幕宽度（100%）' : `${settings.lineWidth}px`}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => onChange({ fitWidth: !settings.fitWidth })}
+                  className="px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer"
+                  style={{
+                    backgroundColor: settings.fitWidth ? 'var(--accent-soft)' : 'transparent',
+                    borderColor: settings.fitWidth ? 'var(--accent-border)' : 'var(--border)',
+                    color: settings.fitWidth ? 'var(--accent)' : 'var(--ink-muted)',
+                  }}
+                >
+                  {settings.fitWidth ? '已开启适宽' : '开启适宽'}
+                </button>
+              </div>
               <input
                 type="range"
                 min={640}
-                max={1160}
+                max={1600}
                 step={20}
+                disabled={Boolean(settings.fitWidth)}
                 value={settings.lineWidth}
-                onChange={(e) => onChange({ lineWidth: Number(e.target.value) })}
-                className="w-full accent-blue-600 cursor-pointer"
+                onChange={(e) => onChange({ lineWidth: Number(e.target.value), fitWidth: false })}
+                className="w-full accent-blue-600 cursor-pointer disabled:opacity-40"
               />
             </div>
           </section>

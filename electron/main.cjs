@@ -4,8 +4,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 const wikiEngine = require('./wiki.cjs');
+const leetcodeEngine = require('./leetcode.cjs');
+const musicEngine = require('./music.cjs');
 
 const BINARY_EXTS = new Set(['.pdf', '.docx']);
+const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov', '.m4v', '.mkv', '.ogg', '.ogv']);
 const SKIP_DIRS = new Set([
   'node_modules',
   '.git',
@@ -42,6 +45,7 @@ const SUPPORTED_EXTS = new Set([
   '.css', '.scss', '.sass', '.less', '.vue', '.svelte', '.astro',
   '.sh', '.bash', '.zsh', '.fish', '.ps1', '.psm1', '.bat', '.cmd',
   '.dockerfile', '.makefile', '.cmake', '.lua', '.r', '.m', '.tex',
+  '.mp4', '.webm', '.mov', '.m4v', '.mkv', '.ogg', '.ogv',
 ]);
 
 const DIALOG_FILTERS = [
@@ -51,11 +55,13 @@ const DIALOG_FILTERS = [
       'md', 'markdown', 'mdx', 'pdf', 'docx', 'html', 'htm', 'csv', 'tsv', 'ipynb', 'txt', 'rst', 'log',
       'js', 'jsx', 'ts', 'tsx', 'py', 'java', 'go', 'rs', 'c', 'cpp', 'h', 'hpp', 'cs', 'json', 'yaml',
       'yml', 'toml', 'xml', 'sql', 'sh', 'ps1', 'css', 'scss', 'vue', 'svelte', 'rb', 'php', 'swift', 'kt',
+      'mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogg', 'ogv',
     ],
   },
   { name: 'Markdown / 文档', extensions: ['md', 'markdown', 'mdx', 'txt', 'rst', 'log'] },
   { name: 'PDF 文档', extensions: ['pdf'] },
   { name: 'Word 文档', extensions: ['docx'] },
+  { name: '视频文件', extensions: ['mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogg', 'ogv'] },
   { name: 'Notebook / 数据', extensions: ['ipynb', 'csv', 'tsv', 'json', 'yaml', 'yml', 'toml', 'html', 'htm'] },
   { name: '代码文件', extensions: ['js', 'jsx', 'ts', 'tsx', 'py', 'java', 'go', 'rs', 'c', 'cpp', 'h', 'hpp', 'cs', 'sql', 'sh', 'ps1', 'css', 'vue', 'svelte'] },
   { name: '所有文件', extensions: ['*'] },
@@ -66,6 +72,14 @@ const DEFAULT_STORE = {
   pinnedFolders: [],
   notes: {},
   progress: {},
+  readingTime: {},
+  leetcode: {
+    username: '',
+    site: 'cn',
+    calendar: {},
+    recentSolved: [],
+    manualSolved: [],
+  },
   settings: {
     theme: 'paper',
     fontFamily: 'serif',
@@ -83,6 +97,149 @@ const activeJobs = new Map();
 const warmAgyPool = new Map(); // model -> { proc, timer }
 const WARM_TTL_MS = 10 * 60 * 1000;
 let mainWindow = null;
+let lyricWindow = null;
+let lyricEnabled = false;
+let lastLyricPayload = { text: '♪ Folio 桌面歌词', trans: '', trackName: '' };
+
+function buildLyricWindowHtml() {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  }
+  .wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 24px;
+    border-radius: 14px;
+    -webkit-app-region: drag;
+    transition: background-color 0.2s ease;
+  }
+  .wrap:hover {
+    background: rgba(15, 23, 42, 0.28);
+  }
+  .main {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+    text-align: center;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.5px;
+    text-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.85),
+      0 0 2px rgba(0, 0, 0, 0.95),
+      0 0 14px rgba(225, 29, 72, 0.55);
+  }
+  .trans {
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 500;
+    color: rgba(248, 250, 252, 0.92);
+    text-align: center;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow:
+      0 1px 4px rgba(0, 0, 0, 0.9),
+      0 0 2px rgba(0, 0, 0, 0.95);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap" title="按住可拖动桌面歌词位置">
+    <div id="main" class="main">♪ Folio 桌面歌词</div>
+    <div id="trans" class="trans"></div>
+  </div>
+  <script>
+    window.__setLyric = function(text, trans) {
+      var m = document.getElementById('main');
+      var t = document.getElementById('trans');
+      if (m) m.textContent = text || '';
+      if (t) {
+        t.textContent = trans || '';
+        t.style.display = trans ? 'block' : 'none';
+      }
+    };
+  </script>
+</body>
+</html>`;
+}
+
+function createOrShowLyricWindow() {
+  if (lyricWindow && !lyricWindow.isDestroyed()) {
+    lyricWindow.showInactive();
+    return lyricWindow;
+  }
+  const { screen } = require('electron');
+  const display = screen.getPrimaryDisplay();
+  const wa = display.workArea;
+  const width = Math.min(820, Math.max(520, wa.width - 80));
+  const height = 108;
+  const x = Math.round(wa.x + (wa.width - width) / 2);
+  const y = Math.round(wa.y + wa.height - height - 28);
+
+  lyricWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    focusable: false,
+    hasShadow: false,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+  lyricWindow.setAlwaysOnTop(true, 'screen-saver');
+  lyricWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  lyricWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(buildLyricWindowHtml())}`);
+  lyricWindow.webContents.once('did-finish-load', () => {
+    pushLyricToWindow(lastLyricPayload);
+  });
+  lyricWindow.on('closed', () => {
+    lyricWindow = null;
+    lyricEnabled = false;
+  });
+  return lyricWindow;
+}
+
+function pushLyricToWindow(payload) {
+  if (!lyricWindow || lyricWindow.isDestroyed()) return;
+  const text = JSON.stringify(String(payload?.text || ''));
+  const trans = JSON.stringify(String(payload?.trans || ''));
+  lyricWindow.webContents.executeJavaScript(`window.__setLyric && window.__setLyric(${text}, ${trans});`).catch(() => {});
+}
+
+function closeLyricWindow() {
+  if (lyricWindow && !lyricWindow.isDestroyed()) {
+    lyricWindow.close();
+  }
+  lyricWindow = null;
+  lyricEnabled = false;
+}
 
 function disposeWarmProcess(model) {
   const entry = warmAgyPool.get(model);
@@ -270,6 +427,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      webviewTag: true,
     },
   });
 
@@ -287,6 +445,19 @@ function createWindow() {
       shell.openExternal(url);
     }
     return { action: 'deny' };
+  });
+
+  app.on('web-contents-created', (_event, contents) => {
+    if (contents.getType() === 'webview') {
+      contents.setWindowOpenHandler(({ url }) => {
+        if (/^https?:\/\/([^/]*\.)?(leetcode\.cn|leetcode\.com|github\.com|accounts\.google\.com|open\.weixin\.qq\.com|music\.163\.com|163\.com|music\.126\.net|126\.net|graph\.qq\.com|api\.weibo\.com)/i.test(url)) {
+          contents.loadURL(url);
+        } else if (url.startsWith('http://') || url.startsWith('https://')) {
+          shell.openExternal(url);
+        }
+        return { action: 'deny' };
+      });
+    }
   });
 
   mainWindow.webContents.on('before-input-event', (_event, input) => {
@@ -341,6 +512,7 @@ if (!gotLock) {
   });
 
   app.on('window-all-closed', () => {
+    closeLyricWindow();
     for (const cancel of activeJobs.values()) {
       try { cancel(); } catch {}
     }
@@ -374,9 +546,35 @@ ipcMain.handle('dialog:openFolder', async () => {
   return result.filePaths[0];
 });
 
+ipcMain.handle('dialog:openSubtitle', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '选择字幕文件',
+    properties: ['openFile'],
+    filters: [
+      { name: '字幕文件', extensions: ['srt', 'vtt', 'ass'] },
+      { name: '所有文件', extensions: ['*'] },
+    ],
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  const subPath = result.filePaths[0];
+  const text = fs.readFileSync(subPath, 'utf-8');
+  return { path: subPath, name: path.basename(subPath), text };
+});
+
 ipcMain.handle('fs:readFile', async (_event, filePath) => {
   const stat = fs.statSync(filePath);
   const ext = path.extname(filePath).toLowerCase();
+  if (VIDEO_EXTS.has(ext)) {
+    return {
+      path: filePath,
+      name: path.basename(filePath),
+      ext,
+      size: stat.size,
+      mtime: stat.mtimeMs,
+      isBinary: true,
+      isVideo: true,
+    };
+  }
   const isBinary = BINARY_EXTS.has(ext);
   if (isBinary) {
     const buffer = fs.readFileSync(filePath);
@@ -515,6 +713,146 @@ ipcMain.handle('wiki:exportFolder', async (_event, wiki) => {
   const info = wikiEngine.exportWikiToDir(wiki, result.filePaths[0]);
   shell.openPath(info.outDir);
   return info;
+});
+
+ipcMain.handle('leetcode:sync', async (_event, payload) => {
+  return leetcodeEngine.syncLeetCode(payload || {});
+});
+
+// --- Cloudy (native lightweight NetEase Cloud Music client) ---
+function findBundledCloudyDir() {
+  const dirs = [
+    path.join(__dirname, '..', 'vendor', 'cloudy'),
+    process.resourcesPath && path.join(process.resourcesPath, 'cloudy'),
+  ].filter(Boolean);
+  for (const d of dirs) {
+    try {
+      if (fs.existsSync(d) && fs.statSync(d).isDirectory()) return d;
+    } catch {}
+  }
+  return null;
+}
+
+function findCloudyExecutable(customPath) {
+  const bundledDir = findBundledCloudyDir();
+  const candidates = [
+    bundledDir && path.join(bundledDir, 'Cloudy.exe'),
+    bundledDir && path.join(bundledDir, 'cloudy.exe'),
+    customPath,
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Cloudy', 'Cloudy.exe'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Cloudy', 'cloudy.exe'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'cloudy', 'cloudy.exe'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Cloudy', 'cloudy.exe'),
+    process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Cloudy', 'Cloudy.exe'),
+    process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Cloudy', 'cloudy.exe'),
+    process.env['ProgramFiles(x86)'] && path.join(process.env['ProgramFiles(x86)'], 'Cloudy', 'cloudy.exe'),
+  ].filter(Boolean);
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
+    } catch {}
+  }
+  return null;
+}
+
+function isCloudyRunning() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve(false);
+    const proc = spawn('tasklist', ['/FI', 'IMAGENAME eq Cloudy.exe', '/NH'], { windowsHide: true });
+    let out = '';
+    proc.stdout.on('data', (d) => { out += String(d); });
+    proc.on('error', () => resolve(false));
+    proc.on('close', () => resolve(/cloudy\.exe/i.test(out)));
+  });
+}
+
+ipcMain.handle('cloudy:detect', async (_event, customPath) => {
+  const exePath = findCloudyExecutable(customPath);
+  const running = await isCloudyRunning();
+  const bundledDir = findBundledCloudyDir();
+  const pluginZip = bundledDir ? path.join(bundledDir, 'cloudy-netease-v0.1.6.zip') : null;
+  return {
+    installed: Boolean(exePath),
+    exePath,
+    running,
+    bundled: Boolean(bundledDir && exePath && exePath.startsWith(bundledDir)),
+    pluginZip: pluginZip && fs.existsSync(pluginZip) ? pluginZip : null,
+  };
+});
+
+ipcMain.handle('cloudy:pick', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '选择 Cloudy 可执行文件',
+    properties: ['openFile'],
+    filters: [
+      { name: '可执行文件', extensions: ['exe'] },
+      { name: '所有文件', extensions: ['*'] },
+    ],
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  return result.filePaths[0];
+});
+
+ipcMain.handle('cloudy:launch', async (_event, customPath) => {
+  const exePath = findCloudyExecutable(customPath);
+  if (!exePath) {
+    throw new Error('未找到 cloudy.exe，请先下载安装或手动选择路径。');
+  }
+  const child = spawn(exePath, [], {
+    detached: true,
+    stdio: 'ignore',
+    cwd: path.dirname(exePath),
+  });
+  child.unref();
+  return { launched: true, exePath };
+});
+
+// --- Embedded Lightweight NetEase Cloud Music API IPC ---
+ipcMain.handle('music:status', () => musicEngine.getStatus(app.getPath('userData')));
+ipcMain.handle('music:qrStart', () => musicEngine.qrStart());
+ipcMain.handle('music:qrCheck', (_event, key) => musicEngine.qrCheck(app.getPath('userData'), key));
+ipcMain.handle('music:logout', () => musicEngine.logout(app.getPath('userData')));
+ipcMain.handle('music:search', (_event, { keywords, limit }) =>
+  musicEngine.searchSongs(app.getPath('userData'), keywords, limit)
+);
+ipcMain.handle('music:personalized', (_event, limit) =>
+  musicEngine.getPersonalizedPlaylists(app.getPath('userData'), limit)
+);
+ipcMain.handle('music:userPlaylists', (_event, uid) =>
+  musicEngine.getUserPlaylists(app.getPath('userData'), uid)
+);
+ipcMain.handle('music:playlistTracks', (_event, { id, limit }) =>
+  musicEngine.getPlaylistTracks(app.getPath('userData'), id, limit)
+);
+ipcMain.handle('music:dailySongs', () => musicEngine.getDailySongs(app.getPath('userData')));
+ipcMain.handle('music:songUrl', (_event, id) => musicEngine.getSongUrl(app.getPath('userData'), id));
+ipcMain.handle('music:lyric', (_event, id) => musicEngine.getLyric(app.getPath('userData'), id));
+
+// --- Desktop Lyrics Floating Overlay Window ---
+ipcMain.handle('lyric:toggle', () => {
+  if (lyricEnabled && lyricWindow && !lyricWindow.isDestroyed()) {
+    closeLyricWindow();
+    return { open: false };
+  }
+  lyricEnabled = true;
+  createOrShowLyricWindow();
+  return { open: true };
+});
+
+ipcMain.handle('lyric:status', () => ({
+  open: Boolean(lyricEnabled && lyricWindow && !lyricWindow.isDestroyed()),
+}));
+
+ipcMain.handle('lyric:update', (_event, payload) => {
+  lastLyricPayload = {
+    text: payload?.text || '',
+    trans: payload?.trans || '',
+    trackName: payload?.trackName || '',
+  };
+  if (lyricEnabled && lyricWindow && !lyricWindow.isDestroyed()) {
+    pushLyricToWindow(lastLyricPayload);
+  }
+  return true;
 });
 
 ipcMain.handle('ai:status', () => {

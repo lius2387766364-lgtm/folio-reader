@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   BookOpen,
   Network,
   GitFork,
+  Flame,
+  Music,
+  Clapperboard,
   FilePlus2,
   FolderOpen,
   Settings,
@@ -10,16 +13,16 @@ import {
   Coffee,
   Moon,
 } from 'lucide-react';
-import { GlassIcons, type GlassIconsItem } from './GlassIcons';
-import { GlassSurface } from './GlassSurface';
+import { Dock, type DockItemData } from './Dock';
 import type { ReadingTheme } from '../types';
 
-export type StudioMode = 'reader' | 'wiki' | 'board';
+export type StudioMode = 'reader' | 'wiki' | 'board' | 'activity' | 'video' | 'music';
 
 interface StudioRailProps {
   mode: StudioMode;
   onChangeMode: (mode: StudioMode) => void;
   noteCount: number;
+  musicPlaying?: boolean;
   theme: ReadingTheme;
   onCycleTheme: () => void;
   onOpenFiles: () => void;
@@ -31,187 +34,107 @@ export const StudioRail: React.FC<StudioRailProps> = ({
   mode,
   onChangeMode,
   noteCount,
+  musicPlaying = false,
   theme,
   onCycleTheme,
   onOpenFiles,
   onOpenFolder,
   onOpenSettings,
 }) => {
-  const iconTheme = theme === 'night' ? 'dark' : 'light';
+  const dockTheme = theme === 'night' ? 'dark' : 'light';
 
-  const brandItems: GlassIconsItem[] = [
-    {
-      id: 'brand',
-      icon: <span className="font-bold text-sm leading-none">墨</span>,
-      color: 'blue',
-      title: 'Folio 墨阅 — 本地智能学习书桌',
-      onClick: () => onChangeMode('reader'),
-    },
-  ];
-
-  const workspaceItems: GlassIconsItem[] = [
-    {
-      id: 'reader',
-      icon: <BookOpen />,
-      color: mode === 'reader' ? 'blue' : 'graphite',
-      label: '阅读',
-      title: '文档阅读器',
-      active: mode === 'reader',
-      onClick: () => onChangeMode('reader'),
-    },
-    {
-      id: 'wiki',
-      icon: <Network />,
-      color: mode === 'wiki' ? 'indigo' : 'graphite',
-      label: '百科',
-      title: 'DeepWiki 项目百科 (Ctrl+Shift+W)',
-      active: mode === 'wiki',
-      onClick: () => onChangeMode('wiki'),
-    },
-    {
-      id: 'board',
-      icon: <GitFork />,
-      color: mode === 'board' ? 'teal' : 'graphite',
-      label: '脑图',
-      title: 'MarginNote 摘录脑图学习板',
-      badge: noteCount,
-      active: mode === 'board',
-      onClick: () => onChangeMode('board'),
-    },
-  ];
-
-  const fileItems: GlassIconsItem[] = [
-    {
-      id: 'open-files',
-      icon: <FilePlus2 />,
-      color: 'orange',
-      label: '文件',
-      title: '打开本地文件 (Ctrl+O)',
-      onClick: onOpenFiles,
-    },
-    {
-      id: 'open-folder',
-      icon: <FolderOpen />,
-      color: 'purple',
-      label: '目录',
-      title: '打开文档文件夹 (Ctrl+Shift+O)',
-      onClick: onOpenFolder,
-    },
-  ];
-
-  const utilItems: GlassIconsItem[] = [
-    {
-      id: 'theme',
-      icon: theme === 'paper' ? <Sun /> : theme === 'sepia' ? <Coffee /> : <Moon />,
-      color: theme === 'paper' ? 'orange' : theme === 'sepia' ? 'red' : 'indigo',
-      label: theme === 'paper' ? '纸白' : theme === 'sepia' ? '宣纸' : '夜墨',
-      title: '切换阅读主题',
-      onClick: onCycleTheme,
-    },
-    {
-      id: 'settings',
-      icon: <Settings />,
-      color: 'green',
-      label: '设置',
-      title: '阅读与 Gemini 设置',
-      onClick: onOpenSettings,
-    },
-  ];
+  const items = useMemo<DockItemData[]>(
+    () => [
+      {
+        icon: <BookOpen width="1em" height="1em" strokeWidth={1.8} />,
+        label: '阅读',
+        active: mode === 'reader',
+        onClick: () => onChangeMode('reader'),
+        menu: [
+          { label: '打开本地文件', shortcut: 'Ctrl+O', onClick: onOpenFiles },
+          { label: '打开文档文件夹', shortcut: 'Ctrl+Shift+O', onClick: onOpenFolder },
+        ],
+      },
+      {
+        icon: <Network width="1em" height="1em" strokeWidth={1.8} />,
+        label: '百科 (DeepWiki)',
+        active: mode === 'wiki',
+        onClick: () => onChangeMode('wiki'),
+      },
+      {
+        icon: <GitFork width="1em" height="1em" strokeWidth={1.8} />,
+        label: '脑图 & 知识图谱',
+        active: mode === 'board',
+        badge: noteCount > 0 ? noteCount : undefined,
+        onClick: () => onChangeMode('board'),
+      },
+      {
+        icon: <Flame width="1em" height="1em" strokeWidth={1.8} />,
+        label: '打卡 · 力扣 & 阅读时长',
+        active: mode === 'activity',
+        onClick: () => onChangeMode('activity'),
+      },
+      {
+        icon: <Clapperboard width="1em" height="1em" strokeWidth={1.8} />,
+        label: '视频播放器',
+        active: mode === 'video',
+        onClick: () => onChangeMode('video'),
+      },
+      {
+        icon: <Music width="1em" height="1em" strokeWidth={1.8} />,
+        label: musicPlaying ? '网易云音乐（播放中）' : '网易云音乐',
+        active: mode === 'music',
+        badge: musicPlaying ? true : undefined,
+        onClick: () => onChangeMode('music'),
+      },
+      { separator: true },
+      {
+        icon: <FilePlus2 width="1em" height="1em" strokeWidth={1.8} />,
+        label: '打开文件',
+        onClick: onOpenFiles,
+      },
+      {
+        icon: <FolderOpen width="1em" height="1em" strokeWidth={1.8} />,
+        label: '打开目录',
+        onClick: onOpenFolder,
+      },
+      { separator: true },
+      {
+        icon:
+          theme === 'paper' ? (
+            <Sun width="1em" height="1em" strokeWidth={1.8} />
+          ) : theme === 'sepia' ? (
+            <Coffee width="1em" height="1em" strokeWidth={1.8} />
+          ) : (
+            <Moon width="1em" height="1em" strokeWidth={1.8} />
+          ),
+        label: theme === 'paper' ? '主题：纸白' : theme === 'sepia' ? '主题：宣纸' : '主题：夜墨',
+        onClick: onCycleTheme,
+      },
+      {
+        icon: <Settings width="1em" height="1em" strokeWidth={1.8} />,
+        label: '设置',
+        onClick: onOpenSettings,
+      },
+    ],
+    [mode, noteCount, musicPlaying, theme, onChangeMode, onOpenFiles, onOpenFolder, onCycleTheme, onOpenSettings]
+  );
 
   return (
-    <GlassSurface
-      width={74}
-      height="100%"
-      borderRadius={16}
-      refraction={false}
-      backgroundOpacity={0.18}
-      className="shrink-0 glass-surface--panel"
-    >
-    <nav
-      className="w-full h-full flex flex-col items-center py-3.5 justify-between select-none"
-    >
-      <div className="flex flex-col items-center gap-4 w-full">
-        {/* Brand mark */}
-        <GlassIcons
-          items={brandItems}
-          size={36}
-          gap={10}
-          columns={1}
-          roundness={0.55}
-          refraction={0.75}
-          bevel={0.55}
-          frost={0.18}
-          shine={0.9}
-          plate="tilt"
-          tilt={20}
-          hover="press"
-          labels="none"
-          intro={false}
-          theme={iconTheme}
-        />
-
-        <div className="w-8 h-px" style={{ backgroundColor: 'var(--border)' }} />
-
-        {/* Primary workspaces */}
-        <GlassIcons
-          items={workspaceItems}
-          size={38}
-          gap={18}
-          columns={1}
-          roundness={0.58}
-          refraction={0.8}
-          bevel={0.6}
-          frost={0.2}
-          shine={0.85}
-          plate="tilt"
-          tilt={22}
-          hover="press"
-          labels="always"
-          intro={false}
-          theme={iconTheme}
-        />
-
-        <div className="w-8 h-px" style={{ backgroundColor: 'var(--border)' }} />
-
-        {/* File actions */}
-        <GlassIcons
-          items={fileItems}
-          size={36}
-          gap={18}
-          columns={1}
-          roundness={0.58}
-          refraction={0.8}
-          bevel={0.6}
-          frost={0.2}
-          shine={0.85}
-          plate="tilt"
-          tilt={22}
-          hover="press"
-          labels="always"
-          intro={false}
-          theme={iconTheme}
-        />
-      </div>
-
-      {/* Bottom utilities */}
-      <GlassIcons
-        items={utilItems}
-        size={36}
-        gap={18}
-        columns={1}
-        roundness={0.58}
-        refraction={0.8}
-        bevel={0.6}
-        frost={0.2}
-        shine={0.85}
-        plate="tilt"
-        tilt={22}
-        hover="press"
-        labels="always"
-        intro={false}
-        theme={iconTheme}
+    <div className="relative h-full shrink-0 select-none" style={{ width: 56 }}>
+      <Dock
+        items={items}
+        position="left"
+        theme={dockTheme}
+        baseItemSize={40}
+        magnification={56}
+        panelHeight={54}
+        distance={140}
+        gap={8}
+        roundness={0.55}
+        accentColor="#2563eb"
+        style={{ left: 1 }}
       />
-    </nav>
-    </GlassSurface>
+    </div>
   );
 };

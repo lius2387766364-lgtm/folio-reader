@@ -21,8 +21,10 @@ secrets*.json
 
 # Local runtime & user data
 folio-store.json
+netease-cookie.json
 wikis/
 repos/
+vendor/cloudy/
 *.log
 npm-debug.log*
 

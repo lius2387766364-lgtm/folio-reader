@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   FolderOpen,
@@ -19,29 +19,27 @@ import {
   Network,
   ArrowLeft,
   ArrowRight,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Clock,
+  Music,
 } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
-import { DeepWikiView } from './components/DeepWikiView';
 import { MarkdownViewer } from './components/MarkdownViewer';
-import { PdfViewer } from './components/PdfViewer';
 import {
   CodeTextViewer,
   CsvViewer,
-  DocxViewer,
   HtmlViewer,
   IpynbViewer,
 } from './components/RichDocViewers';
 import { GeminiContextMenu } from './components/GeminiContextMenu';
 import { GeminiDrawer } from './components/GeminiDrawer';
-import { SettingsModal } from './components/SettingsModal';
-import { CommandPalette } from './components/CommandPalette';
 import { StudioRail, type StudioMode } from './components/StudioRail';
-import { StudyBoardView } from './components/StudyBoardView';
 import { ShapeGrid } from './components/ShapeGrid';
 import { GlassIcons } from './components/GlassIcons';
 import { GlassSurface } from './components/GlassSurface';
-import { TextCursor } from './components/TextCursor';
-import { Galaxy } from './components/Galaxy';
+import { StrokeText } from './components/StrokeText';
 import {
   countTextStats,
   extractMarkdownToc,
@@ -67,11 +65,76 @@ import type {
   TocItem,
 } from './types';
 
+const DeepWikiView = React.lazy(() =>
+  import('./components/DeepWikiView').then((m) => ({ default: m.DeepWikiView }))
+);
+const PdfViewer = React.lazy(() =>
+  import('./components/PdfViewer').then((m) => ({ default: m.PdfViewer }))
+);
+const StudyBoardView = React.lazy(() =>
+  import('./components/StudyBoardView').then((m) => ({ default: m.StudyBoardView }))
+);
+const DocxViewer = React.lazy(() =>
+  import('./components/DocxViewer').then((m) => ({ default: m.DocxViewer }))
+);
+const SettingsModal = React.lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const CommandPalette = React.lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const ActivityView = React.lazy(() =>
+  import('./components/ActivityView').then((m) => ({ default: m.ActivityView }))
+);
+const MusicView = React.lazy(() =>
+  import('./components/MusicView').then((m) => ({ default: m.MusicView }))
+);
+const VideoViewer = React.lazy(() =>
+  import('./components/VideoViewer').then((m) => ({ default: m.VideoViewer }))
+);
+const VideoHubView = React.lazy(() =>
+  import('./components/VideoHubView').then((m) => ({ default: m.VideoHubView }))
+);
+
+function getTodayDateKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatCompactReadTime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds || 0));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const remM = m % 60;
+  return remM > 0 ? `${h}h ${remM}m` : `${h}h`;
+}
+
+function ViewLoadingFallback({ label }: { label: string }) {
+  return (
+    <div
+      className="h-full w-full flex flex-col items-center justify-center gap-3 text-sm"
+      style={{ color: 'var(--ink-muted)' }}
+    >
+      <div
+        className="w-6 h-6 rounded-full border-2 animate-spin"
+        style={{
+          borderColor: 'var(--border-strong)',
+          borderTopColor: 'var(--accent)',
+        }}
+      />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'paper',
   fontFamily: 'serif',
   fontSize: 16,
   lineWidth: 780,
+  fitWidth: false,
   aiProvider: 'agy',
   agyModel: 'gemini-4-hydrogen-low',
   geminiApiKey: '',
@@ -86,6 +149,14 @@ const EMPTY_STORE: FolioStore = {
   pinnedFolders: [],
   notes: {},
   progress: {},
+  readingTime: {},
+  leetcode: {
+    username: '',
+    site: 'cn',
+    calendar: {},
+    recentSolved: [],
+    manualSolved: [],
+  },
   settings: DEFAULT_SETTINGS,
 };
 
@@ -115,6 +186,14 @@ export default function App() {
     isWelcomeDismissed() ? null : WELCOME_DOC_PATH
   );
   const [appMode, setAppMode] = useState<StudioMode>('reader');
+  const [wikiMounted, setWikiMounted] = useState(false);
+  const [musicMounted, setMusicMounted] = useState(false);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [musicTrackName, setMusicTrackName] = useState('');
+  const [danmakuEnabled, setDanmakuEnabled] = useState<boolean>(false);
+  const lastDanmakuKeyRef = useRef<string>('');
+  const [videoMounted, setVideoMounted] = useState(false);
+  const [activeVideo, setActiveVideo] = useState<{ path: string; name: string; streamUrl?: string } | null>(null);
   const [wikiReturnLabel, setWikiReturnLabel] = useState<string | null>(null);
   const [navHistory, setNavHistory] = useState<Array<{ mode: StudioMode; path: string | null }>>(() => [
     { mode: 'reader', path: isWelcomeDismissed() ? null : WELCOME_DOC_PATH },
@@ -122,9 +201,9 @@ export default function App() {
   const [navIndex, setNavIndex] = useState(0);
   const navSuppressRef = useRef(false);
 
-  const [leftOpen, setLeftOpen] = useState(true);
+  const [leftOpen, setLeftOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<'files' | 'outline' | 'recent'>('outline');
-  const [rightOpen, setRightOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'chat' | 'notes'>('chat');
 
   const [folderPath, setFolderPath] = useState<string | null>(null);
@@ -149,8 +228,10 @@ export default function App() {
 
   const [pdfPageInfo, setPdfPageInfo] = useState<{ page: number; total: number } | null>(null);
   const [pdfJump, setPdfJump] = useState<{ page: number; nonce: number } | null>(null);
+  const [videoJump, setVideoJump] = useState<{ seconds: number; nonce: number } | null>(null);
   const [codeJump, setCodeJump] = useState<{ path: string; line: number; nonce: number } | null>(null);
   const [readProgress, setReadProgress] = useState(0);
+  const [docZoom, setDocZoom] = useState(1);
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -186,6 +267,36 @@ export default function App() {
     window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
   }, []);
 
+  useEffect(() => {
+    if (appMode === 'wiki') setWikiMounted(true);
+    if (appMode === 'music') setMusicMounted(true);
+    if (appMode === 'video') setVideoMounted(true);
+  }, [appMode]);
+
+  const toggleDanmaku = useCallback(async () => {
+    if (!window.folio?.lyricToggle) return;
+    try {
+      const res = await window.folio.lyricToggle();
+      setDanmakuEnabled(Boolean(res?.open));
+      showToast(res?.open ? '已开启桌面歌词（鼠标悬停可拖动位置）' : '已关闭桌面歌词');
+    } catch {}
+  }, [showToast]);
+
+  const handleLyricLineChange = useCallback(
+    (info: { text: string; trans?: string; trackName?: string; lineIndex: number } | null) => {
+      if (!info?.text) return;
+      const key = `${info.trackName || ''}:${info.lineIndex}:${info.text}`;
+      if (key === lastDanmakuKeyRef.current) return;
+      lastDanmakuKeyRef.current = key;
+      window.folio?.lyricUpdate?.({
+        text: info.text,
+        trans: info.trans,
+        trackName: info.trackName,
+      });
+    },
+    []
+  );
+
   // Apply reading theme attribute to root
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', settings.theme);
@@ -207,6 +318,22 @@ export default function App() {
       }
     }).catch(() => setStoreLoaded(true));
     window.folio.aiStatus().then(setAiStatus).catch(() => {});
+  }, []);
+
+  // Track daily reading duration (ticks every 10s while window is visible)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      const key = getTodayDateKey();
+      setStore((prev) => ({
+        ...prev,
+        readingTime: {
+          ...(prev.readingTime || {}),
+          [key]: ((prev.readingTime || {})[key] || 0) + 10,
+        },
+      }));
+    }, 10000);
+    return () => window.clearInterval(timer);
   }, []);
 
   // Debounced persist store
@@ -303,6 +430,12 @@ export default function App() {
         setWikiReturnLabel(null);
       }
       if (existing) {
+        if (getDocKind(existing.ext, existing.name) === 'video') {
+          setActiveVideo({ path: existing.path, name: existing.name });
+          setAppMode('video');
+          pushNavEntry('video', existing.path);
+          return;
+        }
         setActivePath(existing.path);
         setAppMode('reader');
         pushNavEntry('reader', existing.path);
@@ -310,6 +443,22 @@ export default function App() {
         return;
       }
       const doc = await window.folio.readFile(filePath);
+      if (getDocKind(doc.ext, doc.name) === 'video') {
+        setStore((prev) => {
+          const filtered = prev.recentFiles.filter((r) => r.path !== doc.path);
+          return {
+            ...prev,
+            recentFiles: [
+              { path: doc.path, name: doc.name, ext: doc.ext, size: doc.size, lastOpened: Date.now() },
+              ...filtered,
+            ].slice(0, 30),
+          };
+        });
+        setActiveVideo({ path: doc.path, name: doc.name });
+        setAppMode('video');
+        pushNavEntry('video', doc.path);
+        return;
+      }
       setTabs((prev) => {
         if (prev.some((p) => p.path === doc.path)) return prev;
         return [...prev, doc];
@@ -347,15 +496,21 @@ export default function App() {
   }, [openFileByPath]);
 
   const handleOpenFilesDialog = useCallback(async () => {
-    if (!window.folio) return;
+    if (!window.folio) {
+      showToast('请在 Folio 墨阅桌面客户端（Electron）中打开本地文件');
+      return;
+    }
     const paths = await window.folio.openFilesDialog();
     for (const p of paths) {
       await openFileByPath(p);
     }
-  }, [openFileByPath]);
+  }, [openFileByPath, showToast]);
 
   const handleOpenFolderDialog = useCallback(async () => {
-    if (!window.folio) return;
+    if (!window.folio) {
+      showToast('请在 Folio 墨阅桌面客户端（Electron）中打开本地文件夹');
+      return;
+    }
     const dir = await window.folio.openFolderDialog();
     if (!dir) return;
     setFolderPath(dir);
@@ -367,7 +522,7 @@ export default function App() {
       ...prev,
       pinnedFolders: [dir, ...prev.pinnedFolders.filter((f) => f !== dir)].slice(0, 8),
     }));
-  }, []);
+  }, [showToast]);
 
   const handleOpenWelcome = useCallback(() => {
     setTabs((prev) => (prev.some((t) => t.path === WELCOME_DOC_PATH) ? prev : [createWelcomeDocument(), ...prev]));
@@ -643,6 +798,7 @@ export default function App() {
 
   // Right-click handler inside document reader area
   const handleReaderContextMenu = (e: React.MouseEvent) => {
+    if (appMode !== 'reader') return;
     const ctx = getSelectionContext(docContentRef.current);
     if (!ctx) {
       setContextMenu(null);
@@ -664,6 +820,7 @@ export default function App() {
 
   // Subtle floating Gemini pill when user finishes selecting text
   const handleReaderMouseUp = () => {
+    if (appMode !== 'reader') return;
     window.setTimeout(() => {
       const ctx = getSelectionContext(docContentRef.current);
       if (!ctx || ctx.text.length < 2) {
@@ -719,6 +876,56 @@ export default function App() {
       }, 400);
     },
     [activeDoc]
+  );
+
+  const handleVideoProgress = useCallback(
+    (currentTime: number, duration: number) => {
+      const pct = duration > 0 ? Math.round((currentTime / duration) * 100) : 0;
+      if (pct !== lastProgressRef.current) {
+        lastProgressRef.current = pct;
+        setReadProgress(pct);
+      }
+      if (!activeDoc) return;
+      const docPath = activeDoc.path;
+      if (scrollSaveTimerRef.current) window.clearTimeout(scrollSaveTimerRef.current);
+      scrollSaveTimerRef.current = window.setTimeout(() => {
+        setStore((prev) => ({
+          ...prev,
+          progress: {
+            ...prev.progress,
+            [docPath]: { ...prev.progress[docPath], videoTime: Math.floor(currentTime), updatedAt: Date.now() },
+          },
+        }));
+      }, 800);
+    },
+    [activeDoc]
+  );
+
+  const handleSaveVideoNote = useCallback(
+    (seconds: number, formattedTime: string, noteText: string) => {
+      if (!activeDoc) return;
+      const note: NoteItem = {
+        id: makeId('note'),
+        filePath: activeDoc.path,
+        quote: `[${formattedTime}] ${activeDoc.name}`,
+        action: 'custom',
+        label: `视频笔记 · ${formattedTime}`,
+        response: noteText,
+        createdAt: Date.now(),
+        page: Math.floor(seconds),
+      };
+      setStore((prev) => ({
+        ...prev,
+        notes: {
+          ...prev.notes,
+          [activeDoc.path]: [note, ...(prev.notes[activeDoc.path] || [])],
+        },
+      }));
+      setRightOpen(true);
+      setRightTab('notes');
+      showToast(`已保存时间点笔记：${formattedTime}`);
+    },
+    [activeDoc, showToast]
   );
 
   const handleRegisterPageGetter = useCallback(
@@ -954,36 +1161,13 @@ export default function App() {
         handleDrop(e);
       }}
     >
-      {/* Full-window Galaxy starfield base layer */}
-      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-        <Galaxy
-          density={settings.theme === 'night' ? 0.9 : 0.7}
-          layers={3}
-          dpr={1}
-          glowIntensity={settings.theme === 'night' ? 0.34 : 0.22}
-          flareIntensity={settings.theme === 'night' ? 0.9 : 0.5}
-          starSpeed={0.4}
-          speed={0.8}
-          rotationSpeed={0.04}
-          hueShift={215}
-          saturation={settings.theme === 'night' ? 0.25 : 0.15}
-          twinkleIntensity={0.35}
-          opacity={settings.theme === 'night' ? 0.95 : 0.4}
-          lightMode={settings.theme !== 'night'}
-          transparent
-          mouseInteraction
-          mouseRepulsion
-          clickWarp
-          intro
-        />
-      </div>
-
       {/* MarginNote-style Left Vertical Studio Rail */}
-      <div className="relative z-10 h-full shrink-0">
+      <div className="relative z-30 h-full shrink-0">
       <StudioRail
         mode={appMode}
         onChangeMode={handleChangeStudioMode}
         noteCount={totalNoteCount}
+        musicPlaying={musicPlaying}
         theme={settings.theme}
         onCycleTheme={cycleTheme}
         onOpenFiles={handleOpenFilesDialog}
@@ -1019,7 +1203,7 @@ export default function App() {
         )}
         {/* Left panel & Back/Forward controls */}
         <div className="flex items-center gap-1 shrink-0">
-          {appMode !== 'board' && (
+          {appMode !== 'board' && appMode !== 'activity' && appMode !== 'music' && appMode !== 'video' && (
             <button
               type="button"
               onClick={() => setLeftOpen((v) => !v)}
@@ -1210,7 +1394,7 @@ export default function App() {
 
       {/* Floating Main 3-Pane Workspace */}
       <div className="flex-1 flex gap-2 min-h-0 overflow-hidden relative">
-        {appMode === 'reader' && (
+        <div className={appMode === 'reader' && leftOpen ? 'h-full shrink-0' : 'hidden'}>
           <Sidebar
             open={leftOpen}
             tab={leftTab}
@@ -1233,7 +1417,7 @@ export default function App() {
             }
             onRevealFile={(p) => window.folio?.revealInExplorer(p)}
           />
-        )}
+        </div>
 
         {/* Floating Center Reading / Wiki / Study Board Canvas */}
         <main
@@ -1340,47 +1524,174 @@ export default function App() {
             onContextMenu={handleReaderContextMenu}
             onMouseUp={handleReaderMouseUp}
           >
-            {/* Keep DeepWiki mounted so switching to a source tab preserves active Wiki & ongoing stream */}
-            <div className={appMode === 'wiki' ? 'h-full w-full' : 'hidden'}>
-              <DeepWikiView
-                leftOpen={leftOpen}
-                settings={settings}
-                onOpenSourceFile={openFileByPath}
-                onOpenVirtualDoc={handleOpenVirtualDoc}
-                onExplainCode={handleExplainCode}
-                onToast={showToast}
-                onBackToReader={handleBackToReader}
-              />
-            </div>
-            {appMode === 'board' && (
-              <StudyBoardView
-                theme={settings.theme}
-                notesMap={store.notes}
-                activeDocPath={activePath}
-                activeDocName={activeDoc?.name}
-                onJumpToSource={(filePath, page) => {
-                  if (filePath === WELCOME_DOC_PATH) return;
-                  if (filePath.startsWith('folio://')) {
-                    setAppMode(filePath.startsWith('folio://study/') ? 'wiki' : 'reader');
-                    if (tabs.some((t) => t.path === filePath)) setActivePath(filePath);
-                  } else {
-                    openFileByPath(filePath);
-                    if (page) setPdfJump({ page, nonce: Date.now() });
-                  }
-                }}
-                onDeleteNote={(filePath, noteId) => {
-                  setStore((prev) => ({
-                    ...prev,
-                    notes: {
-                      ...prev.notes,
-                      [filePath]: (prev.notes[filePath] || []).filter((n) => n.id !== noteId),
-                    },
-                  }));
-                }}
-                onBackToReader={handleBackToReader}
-              />
+            {/* Lazy-mount DeepWiki on first visit, then keep mounted so switching to a source tab preserves active Wiki & ongoing stream */}
+            {wikiMounted && (
+              <div className={appMode === 'wiki' ? 'h-full w-full' : 'hidden'}>
+                <Suspense fallback={<ViewLoadingFallback label="正在加载 DeepWiki 百科…" />}>
+                  <DeepWikiView
+                    leftOpen={leftOpen}
+                    settings={settings}
+                    onOpenSourceFile={openFileByPath}
+                    onOpenVirtualDoc={handleOpenVirtualDoc}
+                    onExplainCode={handleExplainCode}
+                    onToast={showToast}
+                    onBackToReader={handleBackToReader}
+                  />
+                </Suspense>
+              </div>
             )}
-            {appMode === 'reader' && (!activeDoc ? (
+            {/* Lazy-mount Video Hub (ArtPlayer) on first visit */}
+            {videoMounted && (
+              <div className={appMode === 'video' ? 'h-full w-full' : 'hidden'}>
+                <Suspense fallback={<ViewLoadingFallback label="正在加载视频播放器…" />}>
+                  <VideoHubView
+                    theme={settings.theme}
+                    recentFiles={store.recentFiles}
+                    progressMap={store.progress}
+                    activeVideo={activeVideo}
+                    jumpRequest={videoJump}
+                    onSelectVideo={(v) => setActiveVideo(v)}
+                    onClearVideo={() => setActiveVideo(null)}
+                    onOpenLocalVideo={handleOpenFilesDialog}
+                    onProgress={(filePath, currentTime, duration) => {
+                      const pct = duration > 0 ? Math.round((currentTime / duration) * 100) : 0;
+                      if (pct !== lastProgressRef.current) {
+                        lastProgressRef.current = pct;
+                        setReadProgress(pct);
+                      }
+                      if (scrollSaveTimerRef.current) window.clearTimeout(scrollSaveTimerRef.current);
+                      scrollSaveTimerRef.current = window.setTimeout(() => {
+                        setStore((prev) => ({
+                          ...prev,
+                          progress: {
+                            ...prev.progress,
+                            [filePath]: { ...prev.progress[filePath], videoTime: Math.floor(currentTime), updatedAt: Date.now() },
+                          },
+                        }));
+                      }, 800);
+                    }}
+                    onSaveTimestampNote={(filePath, fileName, seconds, formattedTime, noteText) => {
+                      const note: NoteItem = {
+                        id: makeId('note'),
+                        filePath,
+                        quote: `[${formattedTime}] ${fileName}`,
+                        action: 'custom',
+                        label: `视频笔记 · ${formattedTime}`,
+                        response: noteText,
+                        createdAt: Date.now(),
+                        page: Math.floor(seconds),
+                      };
+                      setStore((prev) => ({
+                        ...prev,
+                        notes: {
+                          ...prev.notes,
+                          [filePath]: [note, ...(prev.notes[filePath] || [])],
+                        },
+                      }));
+                      showToast(`已保存时间点笔记：${formattedTime}`);
+                    }}
+                    onToast={showToast}
+                  />
+                </Suspense>
+              </div>
+            )}
+            {/* Lazy-mount Cloudy Music launcher panel */}
+            {musicMounted && (
+              <div className={appMode === 'music' ? 'h-full w-full' : 'hidden'}>
+                <Suspense fallback={<ViewLoadingFallback label="正在加载 Cloudy 音乐面板…" />}>
+                  <MusicView
+                    theme={settings.theme}
+                    cloudyPath={settings.cloudyPath}
+                    danmakuEnabled={danmakuEnabled}
+                    onToggleDanmaku={toggleDanmaku}
+                    onLyricLineChange={handleLyricLineChange}
+                    onChangeCloudyPath={(nextPath) => updateSettings({ cloudyPath: nextPath })}
+                    onPlaybackChange={(playing, name) => {
+                      setMusicPlaying(playing);
+                      if (name) setMusicTrackName(name);
+                    }}
+                    onToast={showToast}
+                  />
+                </Suspense>
+              </div>
+            )}
+            {appMode === 'activity' && (
+              <Suspense fallback={<ViewLoadingFallback label="正在加载力扣与学习统计…" />}>
+                <ActivityView
+                  theme={settings.theme}
+                  readingTime={store.readingTime || {}}
+                  leetcode={
+                    store.leetcode || {
+                      username: '',
+                      site: 'cn',
+                      calendar: {},
+                      recentSolved: [],
+                      manualSolved: [],
+                    }
+                  }
+                  onUpdateLeetCode={(next) =>
+                    setStore((prev) => ({
+                      ...prev,
+                      leetcode: next,
+                    }))
+                  }
+                  onToast={showToast}
+                />
+              </Suspense>
+            )}
+            {appMode === 'board' && (
+              <Suspense fallback={<ViewLoadingFallback label="正在加载摘录脑图学习板…" />}>
+                <StudyBoardView
+                  theme={settings.theme}
+                  notesMap={store.notes}
+                  recentFiles={store.recentFiles}
+                  progressMap={store.progress}
+                  openDocs={tabs.map((t) => ({
+                    path: t.path,
+                    name: t.name,
+                    ext: t.ext,
+                    text: t.isBinary ? undefined : t.text,
+                  }))}
+                  activeDocPath={activePath}
+                  activeDocName={activeDoc?.name}
+                  onJumpToSource={(filePath, page) => {
+                    if (filePath === WELCOME_DOC_PATH || filePath.endsWith('welcome-guide.md')) {
+                      handleOpenWelcome();
+                      pushNavEntry('reader', WELCOME_DOC_PATH);
+                      return;
+                    }
+                    if (filePath.startsWith('folio://')) {
+                      if (tabs.some((t) => t.path === filePath)) {
+                        setActivePath(filePath);
+                        setAppMode('reader');
+                        pushNavEntry('reader', filePath);
+                      } else if (filePath.startsWith('folio://study/')) {
+                        setAppMode('wiki');
+                        pushNavEntry('wiki', null);
+                      } else {
+                        showToast('该虚拟文档当前未打开，请从左侧「百科」或「打开示例文档」进入');
+                      }
+                    } else {
+                      openFileByPath(filePath);
+                      if (page) setPdfJump({ page, nonce: Date.now() });
+                    }
+                  }}
+                  onDeleteNote={(filePath, noteId) => {
+                    setStore((prev) => ({
+                      ...prev,
+                      notes: {
+                        ...prev.notes,
+                        [filePath]: (prev.notes[filePath] || []).filter((n) => n.id !== noteId),
+                      },
+                    }));
+                  }}
+                  onBackToReader={handleBackToReader}
+                />
+              </Suspense>
+            )}
+            {/* Keep reader view mounted so switching back from DeepWiki / Board / Activity is instant (avoids remounting WebGL GlassIcons, ShapeGrid canvas, StrokeText, and doc viewers) */}
+            <div className={appMode === 'reader' ? 'h-full w-full' : 'hidden'}>
+            {!activeDoc ? (
               /* Interactive ShapeGrid Empty Desk */
               <div className="h-full flex flex-col items-center justify-center p-8 text-center relative overflow-hidden isolate" style={{ backgroundColor: 'var(--sheet)' }}>
                 <div className="absolute inset-0 pointer-events-none z-0" aria-hidden="true">
@@ -1407,11 +1718,12 @@ export default function App() {
                     fade={1}
                     clickCascade
                     intro
+                    paused={appMode !== 'reader'}
                   />
                 </div>
 
                 <div className="relative z-10 flex flex-col items-center">
-                  <div className="mb-6">
+                  <div className="mb-4">
                     <GlassIcons
                       items={[
                         {
@@ -1438,12 +1750,41 @@ export default function App() {
                       theme={settings.theme === 'night' ? 'dark' : 'light'}
                     />
                   </div>
-                  <h1 className="text-xl font-bold tracking-tight mb-2" style={{ color: 'var(--ink)' }}>
-                    Folio 墨阅
-                  </h1>
-                  <p className="text-sm max-w-md mb-8 leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                    把任意 <strong>Markdown、PDF、DOCX、Notebook、CSV 或代码文件</strong> 拖入窗口，或点击下方打开。选中任意文字并右键即可调用 Gemini 解读。
-                  </p>
+                  <div className="mb-7 w-full max-w-sm px-4">
+                    <StrokeText
+                      text="Read more"
+                      strokeColor={
+                        settings.theme === 'night'
+                          ? 'rgba(96, 165, 250, 0.62)'
+                          : settings.theme === 'sepia'
+                            ? 'rgba(101, 87, 66, 0.52)'
+                            : 'rgba(37, 99, 235, 0.45)'
+                      }
+                      fillColor={
+                        settings.theme === 'night'
+                          ? 'rgba(226, 232, 240, 0.88)'
+                          : settings.theme === 'sepia'
+                            ? 'rgba(44, 36, 25, 0.82)'
+                            : 'rgba(15, 23, 42, 0.78)'
+                      }
+                      strokeStyle="solid"
+                      strokeWidth={1.1}
+                      dashLength={10}
+                      drawDuration={1.4}
+                      fillDelay={0.15}
+                      stagger={0.04}
+                      ease="power2.out"
+                      trigger="mount"
+                      fillMode="wipe"
+                      wipeFrom="left"
+                      fontSize={40}
+                      fontWeight={600}
+                      letterSpacing={-0.5}
+                      marching={false}
+                      hoverRedraw={true}
+                      shadow={false}
+                    />
+                  </div>
                   <GlassIcons
                     items={[
                       {
@@ -1486,37 +1827,126 @@ export default function App() {
                 </div>
               </div>
             ) : activeKind === 'pdf' && activeDoc.data ? (
-              <PdfViewer
-                data={activeDoc.data}
-                filePath={activeDoc.path}
-                searchQuery={searchQuery}
-                initialPage={store.progress[activeDoc.path]?.page || 1}
-                jumpRequest={pdfJump}
-                onPageChange={handlePdfPageChange}
-                onOutlineExtracted={setToc}
-                onRegisterPageGetter={handleRegisterPageGetter}
-              />
+              <Suspense fallback={<ViewLoadingFallback label="正在加载 PDF 阅读器…" />}>
+                <PdfViewer
+                  data={activeDoc.data}
+                  filePath={activeDoc.path}
+                  searchQuery={searchQuery}
+                  initialPage={store.progress[activeDoc.path]?.page || 1}
+                  jumpRequest={pdfJump}
+                  onPageChange={handlePdfPageChange}
+                  onOutlineExtracted={setToc}
+                  onRegisterPageGetter={handleRegisterPageGetter}
+                />
+              </Suspense>
+            ) : activeKind === 'video' ? (
+              <Suspense fallback={<ViewLoadingFallback label="正在加载 ArtPlayer 视频播放器…" />}>
+                <VideoViewer
+                  filePath={activeDoc.path}
+                  fileName={activeDoc.name}
+                  theme={settings.theme}
+                  initialTime={store.progress[activeDoc.path]?.videoTime || 0}
+                  jumpRequest={videoJump}
+                  onProgress={handleVideoProgress}
+                  onSaveTimestampNote={handleSaveVideoNote}
+                  onToast={showToast}
+                />
+              </Suspense>
             ) : (
-              <div
-                ref={readerScrollRef}
-                onScroll={handleReaderScroll}
-                className="h-full overflow-y-auto px-6 py-8"
-              >
-                <article
-                  className={`mx-auto rounded-2xl border px-8 sm:px-12 py-10 transition-colors ${
-                    settings.fontFamily === 'serif' ? 'font-prose-serif' : 'font-prose-sans'
-                  }`}
+              <div className="h-full flex flex-col min-h-0">
+                {/* Document Zoom & Fit-Width Toolbar (matches PDF viewer) */}
+                <div
+                  className="shrink-0 h-9 px-3 border-b flex items-center justify-between text-xs select-none"
                   style={{
-                    maxWidth:
-                      activeKind === 'csv' || activeKind === 'code'
-                        ? Math.max(settings.lineWidth, 980)
-                        : settings.lineWidth,
-                    fontSize: `${settings.fontSize}px`,
-                    backgroundColor: 'color-mix(in srgb, var(--sheet) 88%, transparent)',
-                    borderColor: 'color-mix(in srgb, var(--border) 80%, transparent)',
-                    boxShadow: 'var(--shadow-sheet)',
+                    backgroundColor: 'var(--chrome)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--ink-muted)',
                   }}
                 >
+                  <span className="truncate font-medium" style={{ color: 'var(--ink-subtle)' }}>
+                    {activeDoc.name}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateSettings({ fitWidth: false });
+                        setDocZoom((z) => Math.max(0.6, Number((z - 0.15).toFixed(2))));
+                      }}
+                      className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                      title="缩小"
+                    >
+                      <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateSettings({ fitWidth: false });
+                        setDocZoom(1);
+                      }}
+                      className="w-12 text-center font-mono-code rounded hover:bg-black/5 cursor-pointer py-0.5"
+                      style={{ color: 'var(--ink)' }}
+                      title="点击重置为 100%"
+                    >
+                      {settings.fitWidth ? '适宽' : `${Math.round(docZoom * 100)}%`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateSettings({ fitWidth: false });
+                        setDocZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))));
+                      }}
+                      className="p-1 rounded hover:bg-black/5 cursor-pointer"
+                      title="放大"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextFit = !settings.fitWidth;
+                        updateSettings({ fitWidth: nextFit });
+                        if (nextFit) setDocZoom(1);
+                      }}
+                      className="flex items-center gap-1 px-2 py-1 rounded hover:bg-black/5 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: settings.fitWidth ? 'var(--accent-soft)' : 'transparent',
+                        color: settings.fitWidth ? 'var(--accent)' : 'var(--ink-muted)',
+                      }}
+                      title={settings.fitWidth ? '取消适应宽度' : '适应屏幕宽度'}
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      <span>适宽</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={readerScrollRef}
+                  onScroll={handleReaderScroll}
+                  className={`flex-1 min-h-0 overflow-auto ${settings.fitWidth ? 'px-4 py-6' : 'px-6 py-8'}`}
+                >
+                  <article
+                    className={`mx-auto rounded-2xl border transition-[width,max-width,padding] duration-150 ${
+                      settings.fitWidth ? 'px-6 sm:px-8 py-8' : 'px-8 sm:px-12 py-10'
+                    } ${
+                      settings.fontFamily === 'serif' ? 'font-prose-serif' : 'font-prose-sans'
+                    }`}
+                    style={{
+                      width: settings.fitWidth
+                        ? '100%'
+                        : `${Math.round(
+                            (activeKind === 'csv' || activeKind === 'code'
+                              ? Math.max(settings.lineWidth, 980)
+                              : settings.lineWidth) * docZoom
+                          )}px`,
+                      maxWidth: settings.fitWidth ? '100%' : docZoom > 1 ? 'none' : '100%',
+                      fontSize: `${Math.round(settings.fontSize * (settings.fitWidth ? 1 : docZoom) * 10) / 10}px`,
+                      backgroundColor: 'color-mix(in srgb, var(--sheet) 88%, transparent)',
+                      borderColor: 'color-mix(in srgb, var(--border) 80%, transparent)',
+                      boxShadow: 'var(--shadow-sheet)',
+                    }}
+                  >
                   {activeKind === 'markdown' && (
                     <MarkdownViewer
                       content={activeDoc.text || ''}
@@ -1526,7 +1956,9 @@ export default function App() {
                     />
                   )}
                   {activeKind === 'docx' && activeDoc.data && (
-                    <DocxViewer data={activeDoc.data} onOutlineExtracted={setToc} />
+                    <Suspense fallback={<ViewLoadingFallback label="正在加载 Word 解析器…" />}>
+                      <DocxViewer data={activeDoc.data} onOutlineExtracted={setToc} />
+                    </Suspense>
                   )}
                   {activeKind === 'html' && <HtmlViewer text={activeDoc.text || ''} />}
                   {activeKind === 'csv' && (
@@ -1551,13 +1983,15 @@ export default function App() {
                       highlightLine={codeJump && codeJump.path === activeDoc.path ? codeJump : null}
                     />
                   )}
-                </article>
+                  </article>
+                </div>
               </div>
-            ))}
+            )}
+            </div>
           </div>
         </main>
 
-        {appMode !== 'board' && (
+        {appMode !== 'board' && appMode !== 'activity' && appMode !== 'music' && appMode !== 'video' && (
           <GeminiDrawer
             theme={settings.theme}
             open={rightOpen}
@@ -1578,7 +2012,13 @@ export default function App() {
             onSaveNote={handleSaveNote}
             savedTurnIds={savedTurnIds}
             onDeleteNote={handleDeleteNote}
-            onJumpToPage={(page) => setPdfJump({ page, nonce: Date.now() })}
+            onJumpToPage={(page) => {
+              if (activeKind === 'video') {
+                setVideoJump({ seconds: page, nonce: Date.now() });
+              } else {
+                setPdfJump({ page, nonce: Date.now() });
+              }
+            }}
             docName={activeDoc?.name}
           />
         )}
@@ -1616,13 +2056,56 @@ export default function App() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(true)}
-          className="flex items-center gap-1.5 cursor-pointer hover:underline shrink-0"
-          style={{ color: 'var(--ink-muted)' }}
-          title="点击切换 Gemini 引擎或模型"
-        >
+        <div className="flex items-center gap-3 shrink-0">
+          {musicPlaying && (
+            <button
+              type="button"
+              onClick={toggleDanmaku}
+              className="cursor-pointer hover:underline"
+              style={{ color: danmakuEnabled ? '#e11d48' : 'var(--ink-subtle)' }}
+              title={danmakuEnabled ? '点击关闭桌面歌词' : '点击开启桌面歌词'}
+            >
+              {danmakuEnabled ? '词 · 开' : '桌面歌词'}
+            </button>
+          )}
+
+          {musicPlaying && (
+            <button
+              type="button"
+              onClick={() => {
+                setAppMode('music');
+                pushNavEntry('music', null);
+              }}
+              className="flex items-center gap-1 cursor-pointer hover:underline"
+              style={{ color: '#e11d48' }}
+              title={musicTrackName ? `正在播放：${musicTrackName}（点击打开）` : '正在后台播放，点击打开'}
+            >
+              <Music className="w-3 h-3 animate-pulse" />
+              <span className="max-w-[140px] truncate">{musicTrackName || '播放中'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setAppMode('activity');
+              pushNavEntry('activity', null);
+            }}
+            className="flex items-center gap-1 cursor-pointer hover:underline"
+            style={{ color: 'var(--ink-muted)' }}
+            title="查看阅读时长、力扣刷题记录与每日热力图"
+          >
+            <Clock className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+            <span>今日阅读 {formatCompactReadTime((store.readingTime || {})[getTodayDateKey()] || 0)}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex items-center gap-1.5 cursor-pointer hover:underline shrink-0"
+            style={{ color: 'var(--ink-muted)' }}
+            title="点击切换 Gemini 引擎或模型"
+          >
           <span
             className="w-1.5 h-1.5 rounded-full"
             style={{
@@ -1641,7 +2124,8 @@ export default function App() {
             }}
           />
           <span>{providerLabel}</span>
-        </button>
+          </button>
+        </div>
       </footer>
       </GlassSurface>
       </div>
@@ -1681,38 +2165,46 @@ export default function App() {
       )}
 
       {/* Settings Modal */}
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        settings={settings}
-        onChange={updateSettings}
-        aiStatus={aiStatus}
-      />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            settings={settings}
+            onChange={updateSettings}
+            aiStatus={aiStatus}
+          />
+        </Suspense>
+      )}
 
       {/* Quick Command Palette (Ctrl+K) */}
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        tabs={tabs}
-        recentFiles={store.recentFiles}
-        onSelectTab={(path) => {
-          setWikiReturnLabel(null);
-          setActivePath(path);
-          setAppMode('reader');
-          pushNavEntry('reader', path);
-        }}
-        onOpenFile={(path) => openFileByPath(path)}
-        onOpenFilesDialog={handleOpenFilesDialog}
-        onOpenFolderDialog={handleOpenFolderDialog}
-        onOpenWiki={handleOpenWikiTab}
-        onOpenWelcome={handleOpenWelcome}
-        onSetTheme={(theme) => updateSettings({ theme })}
-        onSetAgyModel={(model) => {
-          updateSettings({ aiProvider: 'agy', agyModel: model });
-          showToast(`已切换 Gemini 模型：${model}`);
-        }}
-        onOpenSettings={() => setSettingsOpen(true)}
-      />
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            tabs={tabs}
+            recentFiles={store.recentFiles}
+            onSelectTab={(path) => {
+              setWikiReturnLabel(null);
+              setActivePath(path);
+              setAppMode('reader');
+              pushNavEntry('reader', path);
+            }}
+            onOpenFile={(path) => openFileByPath(path)}
+            onOpenFilesDialog={handleOpenFilesDialog}
+            onOpenFolderDialog={handleOpenFolderDialog}
+            onOpenWiki={handleOpenWikiTab}
+            onOpenWelcome={handleOpenWelcome}
+            onSetTheme={(theme) => updateSettings({ theme })}
+            onSetAgyModel={(model) => {
+              updateSettings({ aiProvider: 'agy', agyModel: model });
+              showToast(`已切换 Gemini 模型：${model}`);
+            }}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        </Suspense>
+      )}
 
       {/* Drag & Drop Overlay */}
       {isDragging && (
@@ -1740,27 +2232,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Global sparkle TextCursor overlay */}
-      <div className="fixed inset-0 z-[60] pointer-events-none" aria-hidden="true">
-        <TextCursor
-          text="✨"
-          mode="stamp"
-          fontSize={26}
-          spacing={46}
-          maxPoints={10}
-          shrink={0.6}
-          fade={0.5}
-          smoothing={0.3}
-          exitDuration={0.5}
-          removalInterval={30}
-          followMouseDirection
-          keepUpright
-          randomFloat
-          popIn
-          global
-          color={settings.theme === 'night' ? '#ffffff' : '#2563eb'}
-        />
-      </div>
     </div>
   );
 }

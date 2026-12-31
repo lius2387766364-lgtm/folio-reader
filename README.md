@@ -12,6 +12,10 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Local First](https://img.shields.io/badge/Local--First-Zero%20Server-10B981)
 
+<br />
+
+<img src="./docs/screenshots/04-promo-banner.jpg" alt="Folio 墨阅 宣传图" width="100%" />
+
 </div>
 
 ---
@@ -41,8 +45,12 @@
 | **右键 Gemini 伴读** | 选中文字/代码右键即可调用：**解释概念 / 逐行解读代码 / 结合文档解读 API / 中英互译 / 总结要点 / 多轮追问**；支持 **本机 Antigravity (`agy` CLI) 免 API Key 预热直连**（内置 `极速 / 均衡 / 深度` 一键切速），也支持填入个人 Gemini API Key |
 | **彩色摘录卡片 & 脑图** | 参考 **MarginNote** 设计语言，一键收录为彩色摘录卡片，支持分类筛选、搜索、折叠卡片、侧栏脑图树与**全画布摘录脑图学习板** |
 | **内置 DeepWiki 百科** | 支持本地项目文件夹或 GitHub/GitLab/Gitee 仓库 URL，一键规划并流式生成**带真实行号的源码精讲 Wiki**；支持**悬停预览源码 (`folio-src://`)**、**源码变更过期检测**、**章节网状互跳 (`folio-wiki://`)**、**AI 一键修复 Mermaid**、**导出本地 Markdown 目录** |
+| **独立视频播放器 (ArtPlayer)** | 左侧 Dock 独立入口 + **Lightfall WebGL2 光瀑动态背景**；支持本地视频直读（`.mp4/.webm/.mov/.mkv` 等不占内存）与在线直链播放、外挂字幕（`.srt/.vtt/.ass`）、倍速、画中画 (PiP)、一键截图、**断点续播**与**时间点学习笔记** |
+| **轻量内置网易云音乐** | 零 `<webview>` 原生 React `<audio>` 播放器（直连 `@neteasecloudmusicapienhanced/api`）；支持**扫码登录**、推荐歌单/每日推荐/搜索历史、本地红心收藏、**播放队列（单曲/整单加入）**、CDN 缩略图与前端 SWR 秒开缓存、**无杂音微淡入进度条拖拽** |
+| **原生桌面歌词** | Electron 透明置顶无边框桌面歌词窗口，支持**双语翻译**与鼠标拖动定位，切到浏览器或最小化 Folio 依然悬浮显示在屏幕底部 |
+| **学习打卡与知识图谱** | 每日阅读时长记录、力扣刷题同步与热力图，以及跨文档知识图谱可视化 |
 | **AI 深度学习文档工坊** | 将已生成的 DeepWiki 一键转化为 5 种学习材料：**完整深度学习教程 / 从零手写复刻指南 / 架构精进与面试深挖 / 自测题与闪卡（带折叠答案） / 费曼精简速成** |
-| **全局效率体验** | **`Ctrl + K`** 全局命令面板、**`Alt + ← / →`** 及鼠标侧键导航历史栈、DeepWiki 跳源码专属返回横条、纸感白 / 护眼宣纸 / 夜墨深蓝三套主题 |
+| **清爽启动与全局效率** | 启动默认收起两侧栏、全屏展示 ShapeGrid 玻璃书桌；macOS 风格 Dock；**`Ctrl + K`** 全局命令面板、**`Alt + ← / →`** 及鼠标侧键导航历史栈、纸感白 / 护眼宣纸 / 夜墨深蓝三套主题 |
 
 ---
 

@@ -9,12 +9,14 @@ import {
   Check,
   Sparkles,
   BookOpen,
+  Share2,
 } from 'lucide-react';
 import { MarkdownViewer } from './MarkdownViewer';
-import { Lightfall } from './Lightfall';
 import { GlassSurface } from './GlassSurface';
+import { KnowledgeGraphView } from './KnowledgeGraphView';
 import { WELCOME_DOC_PATH } from '../utils/welcomeDoc';
-import type { AiActionType, NoteItem, ReadingTheme } from '../types';
+import type { OpenDocSummary } from '../utils/knowledgeGraph';
+import type { AiActionType, NoteItem, ReadingProgress, ReadingTheme, RecentFile } from '../types';
 
 const NOTE_COLOR: Record<AiActionType, string> = {
   explain: 'var(--note-explain)',
@@ -39,6 +41,9 @@ const NOTE_GROUP_LABEL: Record<AiActionType, string> = {
 interface StudyBoardViewProps {
   theme: ReadingTheme;
   notesMap: Record<string, NoteItem[]>;
+  recentFiles?: RecentFile[];
+  progressMap?: Record<string, ReadingProgress>;
+  openDocs?: OpenDocSummary[];
   activeDocPath: string | null;
   activeDocName?: string;
   onJumpToSource: (filePath: string, page?: number) => void;
@@ -49,12 +54,16 @@ interface StudyBoardViewProps {
 export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
   theme,
   notesMap,
+  recentFiles = [],
+  progressMap = {},
+  openDocs = [],
   activeDocPath,
   activeDocName,
   onJumpToSource,
   onDeleteNote,
   onBackToReader,
 }) => {
+  const [viewMode, setViewMode] = useState<'mindmap' | 'graph'>('mindmap');
   const [scope, setScope] = useState<'all' | 'current'>('all');
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -140,36 +149,71 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* View Mode Switcher: Mindmap vs Knowledge Graph */}
           <div
             className="flex items-center gap-0.5 p-0.5 rounded-lg border text-xs"
             style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--border)' }}
           >
             <button
               type="button"
-              onClick={() => setScope('all')}
-              className="px-2.5 py-1 rounded-md cursor-pointer font-medium"
+              onClick={() => setViewMode('mindmap')}
+              className="px-2.5 py-1 rounded-md cursor-pointer font-medium flex items-center gap-1"
               style={{
-                backgroundColor: scope === 'all' ? 'var(--sheet)' : 'transparent',
-                color: scope === 'all' ? 'var(--ink)' : 'var(--ink-muted)',
-                boxShadow: scope === 'all' ? 'var(--shadow-card)' : 'none',
+                backgroundColor: viewMode === 'mindmap' ? 'var(--sheet)' : 'transparent',
+                color: viewMode === 'mindmap' ? 'var(--ink)' : 'var(--ink-muted)',
+                boxShadow: viewMode === 'mindmap' ? 'var(--shadow-card)' : 'none',
               }}
             >
-              全部文档 ({allNotes.length})
+              <GitFork className="w-3 h-3" />
+              <span>脑图分支</span>
             </button>
             <button
               type="button"
-              disabled={!activeDocPath}
-              onClick={() => setScope('current')}
-              className="px-2.5 py-1 rounded-md cursor-pointer font-medium disabled:opacity-40 max-w-[160px] truncate"
+              onClick={() => setViewMode('graph')}
+              className="px-2.5 py-1 rounded-md cursor-pointer font-medium flex items-center gap-1"
               style={{
-                backgroundColor: scope === 'current' ? 'var(--sheet)' : 'transparent',
-                color: scope === 'current' ? 'var(--accent)' : 'var(--ink-muted)',
-                boxShadow: scope === 'current' ? 'var(--shadow-card)' : 'none',
+                backgroundColor: viewMode === 'graph' ? 'var(--sheet)' : 'transparent',
+                color: viewMode === 'graph' ? 'var(--accent)' : 'var(--ink-muted)',
+                boxShadow: viewMode === 'graph' ? 'var(--shadow-card)' : 'none',
               }}
             >
-              当前：{activeDocName || '未打开'}
+              <Share2 className="w-3 h-3" />
+              <span>知识图谱</span>
             </button>
           </div>
+
+          {viewMode === 'mindmap' && (
+            <div
+              className="flex items-center gap-0.5 p-0.5 rounded-lg border text-xs"
+              style={{ backgroundColor: 'var(--paper)', borderColor: 'var(--border)' }}
+            >
+              <button
+                type="button"
+                onClick={() => setScope('all')}
+                className="px-2.5 py-1 rounded-md cursor-pointer font-medium"
+                style={{
+                  backgroundColor: scope === 'all' ? 'var(--sheet)' : 'transparent',
+                  color: scope === 'all' ? 'var(--ink)' : 'var(--ink-muted)',
+                  boxShadow: scope === 'all' ? 'var(--shadow-card)' : 'none',
+                }}
+              >
+                全部文档 ({allNotes.length})
+              </button>
+              <button
+                type="button"
+                disabled={!activeDocPath}
+                onClick={() => setScope('current')}
+                className="px-2.5 py-1 rounded-md cursor-pointer font-medium disabled:opacity-40 max-w-[160px] truncate"
+                style={{
+                  backgroundColor: scope === 'current' ? 'var(--sheet)' : 'transparent',
+                  color: scope === 'current' ? 'var(--accent)' : 'var(--ink-muted)',
+                  boxShadow: scope === 'current' ? 'var(--shadow-card)' : 'none',
+                }}
+              >
+                当前：{activeDocName || '未打开'}
+              </button>
+            </div>
+          )}
 
           <div className="relative w-52">
             <Search
@@ -193,27 +237,19 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
       </div>
       </GlassSurface>
 
-      {/* Lightfall Mind-Map Canvas */}
-      <div className="flex-1 relative min-h-0 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none z-0" aria-hidden="true">
-          <Lightfall
-            colors={theme === 'night' ? ['#60a5fa', '#a78bfa', '#34d399'] : ['#3b82f6']}
-            backgroundColor={theme === 'night' ? '#1e293b' : '#94a3b8'}
-            speed={0.3}
-            streakCount={2}
-            streakWidth={0.8}
-            twinkle={0.3}
-            backgroundGlow={theme === 'night' ? 0.14 : 0.08}
-            headGlow={0.55}
-            bloom={0.22}
-            dpr={1}
-            opacity={theme === 'night' ? 0.85 : 0.65}
-            mouseInteraction
-            holdToWarp
-            intro
-            lightMode={theme !== 'night'}
+      {/* Mind-Map / Knowledge Graph Canvas */}
+      <div className="flex-1 relative min-h-0 overflow-hidden rounded-2xl border" style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--sheet) 45%, transparent)' }}>
+        {viewMode === 'graph' ? (
+          <KnowledgeGraphView
+            notesMap={notesMap}
+            recentFiles={recentFiles}
+            progressMap={progressMap}
+            openDocs={openDocs}
+            query={query}
+            onJumpToSource={onJumpToSource}
+            onBackToReader={onBackToReader}
           />
-        </div>
+        ) : (
         <div className="h-full overflow-auto p-8 relative z-10">
         {allNotes.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
@@ -412,6 +448,7 @@ export const StudyBoardView: React.FC<StudyBoardViewProps> = ({
           </div>
         )}
         </div>
+        )}
       </div>
     </div>
   );

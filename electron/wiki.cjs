@@ -1,7 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
+const { spawn, execSync } = require('node:child_process');
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.hg', '.svn', 'dist', 'build', 'out',
@@ -318,6 +318,34 @@ function normalizeRepoUrl(input) {
   throw new Error('请输入有效的 GitHub/GitLab/Gitee 仓库 URL，或 owner/repo 格式。');
 }
 
+function detectWindowsSystemProxy() {
+  if (process.platform !== 'win32') return null;
+  if (process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy) {
+    return null;
+  }
+  try {
+    const out = execSync(
+      'reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyEnable && reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyServer',
+      { encoding: 'utf-8', windowsHide: true, timeout: 2500, stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+    const enabled = /ProxyEnable\s+REG_DWORD\s+0x1/i.test(out);
+    if (!enabled) return null;
+    const m = out.match(/ProxyServer\s+REG_SZ\s+([^\r\n]+)/i);
+    if (!m) return null;
+    let raw = m[1].trim();
+    if (!raw) return null;
+    if (raw.includes('=')) {
+      const httpsMatch = raw.match(/https=([^;\s]+)/i);
+      const httpMatch = raw.match(/http=([^;\s]+)/i);
+      raw = (httpsMatch && httpsMatch[1]) || (httpMatch && httpMatch[1]) || '';
+    }
+    if (!raw) return null;
+    return /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+  } catch {
+    return null;
+  }
+}
+
 function cloneRepo(userDataPath, rawUrl) {
   return new Promise((resolve, reject) => {
     let gitUrl;
@@ -335,8 +363,22 @@ function cloneRepo(userDataPath, rawUrl) {
       return;
     }
 
+    // Remove stale partial directory if a previous clone aborted
+    if (fs.existsSync(targetDir)) {
+      try {
+        fs.rmSync(targetDir, { recursive: true, force: true });
+      } catch {}
+    }
+
+    const gitArgs = ['-c', 'http.version=HTTP/1.1', '-c', 'http.postBuffer=524288000'];
+    const sysProxy = detectWindowsSystemProxy();
+    if (sysProxy) {
+      gitArgs.push('-c', `http.proxy=${sysProxy}`, '-c', `https.proxy=${sysProxy}`);
+    }
+    gitArgs.push('clone', '--depth', '1', gitUrl, targetDir);
+
     let stderr = '';
-    const proc = spawn('git', ['clone', '--depth', '1', gitUrl, targetDir], {
+    const proc = spawn('git', gitArgs, {
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });
@@ -351,7 +393,8 @@ function cloneRepo(userDataPath, rawUrl) {
       if (code === 0 && fs.existsSync(targetDir)) {
         resolve({ repoPath: targetDir, repoUrl: gitUrl.replace(/\.git$/i, ''), reused: false });
       } else {
-        reject(new Error(`克隆仓库失败 (code ${code})：${stderr || '请检查网络与仓库地址'}`));
+        const hint = sysProxy ? `\n（已自动使用系统代理 ${sysProxy}）` : '\n（未检测到系统代理，如需访问 GitHub 请开启代理或为 git 配置 http.proxy）';
+        reject(new Error(`克隆仓库失败 (code ${code})：${stderr || '请检查网络与仓库地址'}${hint}`));
       }
     });
   });
