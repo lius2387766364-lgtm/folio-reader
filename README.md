@@ -32,8 +32,23 @@
 
 ![Folio 墨阅 摘录脑图学习板](./docs/screenshots/03-mindmap-board.png)
 
-### 3. 清爽工作区与无干扰启动台
-![Folio 墨阅 工作区启动台](./docs/screenshots/01-study-desk.png)
+### 3. 全屏清爽启动台（默认收起两侧栏）
+启动默认收起左右侧栏，完整展示 ShapeGrid 交互网格与玻璃图标启动台。
+
+![Folio 墨阅 新版全屏启动台](./docs/screenshots/01-study-desk.png)
+
+### 4. 独立视频播放器（ArtPlayer + Lightfall 光瀑背景）
+支持本地视频直读、在线直链、外挂字幕、画中画、截图与时间点笔记。
+
+![Folio 墨阅 视频播放器中心](./docs/screenshots/05-video-hub.png)
+
+### 5. 轻量内置网易云音乐 & 原生桌面歌词
+零 `<webview>` 原生 React `<audio>` 播放器，支持扫码登录、播放队列、双语歌词、无杂音进度条与置顶透明桌面歌词。
+
+![Folio 墨阅 内置网易云音乐](./docs/screenshots/06-music-player.png)
+
+### 6. 学习打卡 · 阅读时长 & 力扣热力图
+![Folio 墨阅 学习打卡与热力图](./docs/screenshots/07-activity-view.png)
 
 ---
 
